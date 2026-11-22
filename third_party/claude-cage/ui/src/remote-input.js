@@ -14,7 +14,7 @@ export function installRemoteInput(
   transport,
   container,
   { mode, guestPlatform = () => "linux", systemClipboard = () => true, onStatus, onFallback, isActive,
-    insertText, insertComposition, caretRect, surface, inputLabel = "Cage 网页输入", tabId: getTargetId = () => "", pasteContent, preparePaste, setCopyContext, copyText },
+    insertText, insertComposition, caretRect, surface, inputLabel = "Вход в страницу Cage", tabId: getTargetId = () => "", pasteContent, preparePaste, setCopyContext, copyText },
 ) {
   const listeners = [],
     handled = new Set(),
@@ -226,7 +226,7 @@ export function installRemoteInput(
     // X0tigervnc cannot map arbitrary Unicode to its finite X11 keycode pool.
     // The browser inserts committed text directly, without clipboard mutation.
     insertText(text).catch(() => {
-      if (!disposed) onStatus("文字输入未完成，请重新连接画面后重试");
+      if (!disposed) onStatus("Не завершен ввод текста, пожалуйста, попытайтесь снова подключить к картинке.");
     });
   };
   const queueComposition = (value) => {
@@ -237,7 +237,7 @@ export function installRemoteInput(
     // call to another promise would let the next Enter overtake the commit.
     insertComposition(targetId, { session: compositionSession, sequence: compositionSequence++, ...value }).catch((error) => {
         if (!disposed && value.mode !== "cancel")
-          say(error.message || "输入法组合文字未能同步");
+          say(error.message || "Входный код не может синхронизироваться");
     });
   };
   const resetComposition = () => {
@@ -363,7 +363,7 @@ export function installRemoteInput(
     const valid = () => !disposed && Boolean(copyContext) && context === copyContext && id === getTargetId() && focused() &&
       document.visibilityState !== "hidden" && document.hasFocus();
     if (!valid()) return;
-    if (error) { copyRequested = false; clearTimeout(copyTimer); say("复制未完成，请重新选择内容后重试。"); return; }
+    if (error) { copyRequested = false; clearTimeout(copyTimer); say("Копирование не завершено, пожалуйста, перепробуйте после выбора содержимого."); return; }
     const revision = copyRevision;
     let content = { text };
     try {
@@ -382,9 +382,9 @@ export function installRemoteInput(
       copyRequested = false;
       clearTimeout(copyTimer);
       if (nativeAvailable()) {
-        if (typeof expected !== "number") throw new Error("无法确认本机剪贴板版本，请重新复制。");
+        if (typeof expected !== "number") throw new Error("Не удалось подтвердить версию автономной пластинки, пожалуйста, скопируйте её.");
         const result = await native("clipboardSyncWrite", { ...content, revision: expected });
-        if (result?.superseded) { if (valid()) say("本机剪贴板已更新，请重新复制客机内容。"); return; }
+        if (result?.superseded) { if (valid()) say("Буфер обмена обновлён. Скопируй содержимое из виртуальной машины ещё раз."); return; }
       } else if (typeof content.png === "string") {
         const bytes = Uint8Array.from(atob(content.png), character => character.charCodeAt(0));
         if (bytes.length > 20 * 1024 * 1024) return;
@@ -392,11 +392,11 @@ export function installRemoteInput(
       } else {
         await writeClipboard(content.text);
       }
-      if (valid()) say("已复制到本机");
+      if (valid()) say("Копировано на автомате");
     } catch (error) {
       if (!valid()) return;
-      if (typeof content.text === "string") onFallback(content.text, "请在这里复制到本机。");
-      else say(error.name === "NotAllowedError" ? "浏览器未允许写入图片剪贴板，请允许剪贴板访问后重试。" : error.message || "复制内容读取失败，请重试。");
+      if (typeof content.text === "string") onFallback(content.text, "Вы можете скопировать здесь.");
+      else say(error.name === "NotAllowedError" ? "В браузере не разрешается писать слайд изображений, но после доступа к слайду попробуйте повторно." : error.message || "Если вы не можете прочитать текст, попробуйте снова.");
     }
   };
   const waitForCopy = () => {
@@ -404,13 +404,13 @@ export function installRemoteInput(
     clearTimeout(copyTimer);
     copyTimer = setTimeout(() => {
       copyRequested = false;
-      onFallback(lastText, "未收到新的选中文本，可在这里复制 Cage 剪贴板。");
+      onFallback(lastText, "Не получен новый выбранный текст, здесь можно скопировать Cage.");
     }, 1600);
   };
   const copy = (key = "c") => {
     if (disposed || !isActive()) return;
     copyRequested = true;
-    say("正在复制所选文本…");
+    say("Копия выбранного текста...");
     clearTimeout(copyTimer);
     if (sharedClipboard()) { chord(key); copyRequested = false; return; }
     prepareCopy();
@@ -421,15 +421,15 @@ export function installRemoteInput(
       return transport.runKeyAction(async sendKey => {
         const before = await caretRect?.();
         const sendCopy = async () => {
-          if (!valid()) throw new Error("复制窗口已变化，请重新选择文本。");
+          if (!valid()) throw new Error("В окне копирования изменения, пожалуйста, переберите текст.");
           for (const value of shortcutKeys(key)) await sendKey(...value);
         };
         const content = await copyText(sendCopy, valid, { id, context, key });
         if (content === undefined) { await sendCopy(); waitForCopy(); return; }
         const after = await caretRect?.();
-        if (before?.available && (!after?.available || before.context !== after.context)) throw new Error("复制位置已变化，请重新选择文本。");
+        if (before?.available && (!after?.available || before.context !== after.context)) throw new Error("Копия изменилась, пожалуйста, перейдите к тексту.");
         if (valid()) await receiveCopy({ ...content, id, context });
-      }).catch(error => { if (valid()) say(error.message || "未收到新的选中文本，请重新选择后复制。"); });
+      }).catch(error => { if (valid()) say(error.message || "Не получен новый выбранный китайский текст, пожалуйста, скопируйте его после переподборки."); });
     }
     chord(key);
     waitForCopy();
@@ -437,39 +437,39 @@ export function installRemoteInput(
   const paste = (text) => {
     if (disposed) return;
     pending++;
-    say("正在粘贴…");
+    say("Я заклеиваю...");
     transport.focus();
     transport.pasteText(text).then(
       () => {
         pending--;
-        say(pending ? "正在粘贴…" : "已粘贴");
+        say(pending ? "Я заклеиваю..." : "Запись");
       },
       () => {
         pending--;
-        say("粘贴连接未就绪，请重新连接画面后重试");
+        say("Нажмите не готовый подключение, пожалуйста, перепробуйте его после ссылки.");
       },
     );
   };
   const receive = (content, preparation = preparePaste?.()) => {
     if (disposed || !isActive()) { preparation?.dispose(); return; }
     pending++;
-    say("正在传递剪贴板内容…");
+    say("- Я не знаю, что это значит.");
     transport.focus();
     return pasteContent(content, preparation).then(
       () => {
         pending--;
-        say(pending ? "正在粘贴…" : "已传递到当前输入位置");
+        say(pending ? "Я заклеиваю..." : "Передано в текущее место ввода");
       },
       (error) => {
         pending--;
         if (error.name === "NotAllowedError" && !disposed) {
           onFallback(
             "",
-            "浏览器未允许读取剪贴板。图片可直接拖入画面；文本可在这里粘贴。",
+            "В браузере не разрешается читать табличку. Фотографии можно перетаскивать прямо в картинку; текст можно наклеивать здесь.",
           );
           return;
         }
-        say(error.message || "图片或文本未能传入，请重新连接后重试");
+        say(error.message || "Не удалось ввести изображение или текст, пожалуйста, перезагрузите его после повторного тестирования.");
       },
     ).finally(() => preparation?.dispose());
   };
@@ -477,18 +477,18 @@ export function installRemoteInput(
     if (disposed || !isActive()) return;
     if (sharedClipboard()) {
       const id = getTargetId();
-      say("正在粘贴…");
+      say("Я заклеиваю...");
       return transport.runKeyAction(async sendKey => {
         const before = await caretRect?.();
         await window.cageSyncClipboard();
         const after = await caretRect?.();
         if (disposed || !isActive() || id !== getTargetId() ||
             (before?.available && (!after?.available || before.context !== after.context))) {
-          throw new Error("粘贴位置已切换，请回到原输入位置重试");
+          throw new Error("Установка наклеивания изменилась, пожалуйста, вернитесь к первоначальному вводу.");
         }
         for (const key of shortcutKeys("v")) await sendKey(...key);
-        say("已粘贴");
-      }).catch(error => say(error.message || "剪贴板尚未同步，请重新复制后重试"));
+        say("Запись");
+      }).catch(error => say(error.message || "Снимок пока не синхронизировался, пожалуйста, перепробуйте его после копирования."));
     }
     const preparation = preparePaste?.();
     return receive(readClipboardContent(), preparation);
@@ -696,7 +696,7 @@ export function installRemoteInput(
         receive({ files, kind: "paste" });
       } else if (event.clipboardData.types.includes("text/plain"))
         paste(event.clipboardData.getData("text/plain"));
-      else say("剪贴板中没有可粘贴的图片或文本");
+      else say("Нет наклеиваемых изображений или текстов на скрипке");
     },
     true,
   );

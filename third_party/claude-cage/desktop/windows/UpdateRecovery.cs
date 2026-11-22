@@ -35,7 +35,7 @@ internal static class UpdateRecovery
     {
         var (exit, result) = await Backend.JsonAt(BackendPath(backup), ["prepare-update", "--json", "--stop"], cancellation);
         if (exit != 0 || result.Text("status") != "prepared")
-            throw new IOException("旧版后台无法确认环境已停止，原应用备份已保留");
+            throw new IOException("Старая версия не может подтвердить, что среда остановилась, а резервные копии приложений сохранились.");
     }
 
     public static void CleanupDirectory(string? path)

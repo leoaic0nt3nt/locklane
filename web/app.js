@@ -38,6 +38,18 @@ async function api(path, data) {
   if (!r.ok) throw Error(b.error || "Операция не выполнена");
   return b;
 }
+$("open-cage").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await api("cage/open", {});
+    notice("Cage открывается");
+  } catch (error) {
+    notice(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
 function tab(name) {
   if (!["connection", "workspace", "activity"].includes(name))
     name = "connection";

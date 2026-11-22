@@ -31,7 +31,7 @@ internal static class Authenticode
             var action = new Guid("00AAC56B-CD44-11D0-8CC2-00C04FC295EE");
             var result = WinVerifyTrust(new IntPtr(-1), ref action, ref data);
             data.StateAction = 2; _ = WinVerifyTrust(new IntPtr(-1), ref action, ref data);
-            if (result != 0) throw new IOException("Windows 无法验证安装包签名；原应用已保留。请确认系统证书信任状态。");
+            if (result != 0) throw new IOException("Windows не может подтвердить подпись на установку; первоначальное приложение сохранилось.");
 #pragma warning disable SYSLIB0057
             using var signed = X509Certificate.CreateFromSignedFile(path);
             using var certificate = new X509Certificate2(signed);
@@ -52,7 +52,7 @@ internal static class Authenticode
         var own = Own.Value;
         if (string.Equals(own.Key, expected, StringComparison.Ordinal) && own.Organization.Length != 0 &&
             string.Equals(actual.Organization, own.Organization, StringComparison.Ordinal)) return;
-        throw new IOException("更新包的发布者签名与当前 Cage 不一致");
+        throw new IOException("Издатель, подписавший обновленные пакеты, не согласен с нынешним Cage");
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]

@@ -154,7 +154,7 @@ test("a window stopped while waiting for a claim reports non-execution", async (
     api: async (path, value) => { if (path.includes("consumer=window")) return new Promise(resolve => { release = resolve; }); body = value; return {}; },
   });
   consumer.start(); await flush(); consumer.stop(); release({ id: "request-1", connection_id: context.connection_id, request: { action: "chooseFolder" } }); await flush();
-  assert.equal(actions, 0); assert.match(body.error, /未执行/); assert.equal(timers.scheduled.length, 0);
+  assert.equal(actions, 0); assert.match(body.error, /Действие не выполнено/); assert.equal(timers.scheduled.length, 0);
 });
 
 test("a native registration ticket never goes to a changed origin or starts an action", async () => {

@@ -8,8 +8,6 @@ export function SafetyMessage({ message }) {
   if (!openChecklist || !isSafetyCheckMessage(message)) return message;
   return <>
     <span className="safety-message-text">{message}</span>
-    <button type="button" className="text-button safety-checklist-link" onClick={openChecklist}>
-      查看检查清单
-    </button>
+    <button type="button" className="text-button safety-checklist-link" onClick={openChecklist}>{"Проверьте список"}</button>
   </>;
 }

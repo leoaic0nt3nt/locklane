@@ -105,7 +105,7 @@ function ColorField({ label, value, onChange, onReset }) {
       <div className="theme-color-value">
         <input
           type="color"
-          aria-label={label + "取色"}
+          aria-label={label + "Цветы"}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -132,8 +132,8 @@ function ColorField({ label, value, onChange, onReset }) {
         {onReset && (
           <button
             className="icon-button"
-            aria-label={label + "恢复自动"}
-            title="恢复自动颜色"
+            aria-label={label + "Автоматическое восстановление"}
+            title={"Восстановление автоматического цвета"}
             onClick={onReset}
           >
             <RotateCcw size={13} />
@@ -141,14 +141,14 @@ function ColorField({ label, value, onChange, onReset }) {
         )}
       </div>
       {invalid && (
-        <small className="theme-color-error">请输入 # 加六位十六进制颜色</small>
+        <small className="theme-color-error">{"Пожалуйста, введите # плюс шесть-шестьдесят шестерых цвета"}</small>
       )}
     </div>
   );
 }
 function ThemeCard({ variant, value, active, onChange, codeFonts }) {
   const [advanced, setAdvanced] = useState(false);
-  const label = variant === "light" ? "浅色主题" : "深色主题";
+  const label = variant === "light" ? "Некрасивые темы" : "Глубокие темы";
   const options = presets[variant];
   const patch = (delta) => onChange({ ...value, preset: "custom", ...delta });
   const vars = themeVariables(value, variant);
@@ -166,9 +166,9 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
     >
       <div className="theme-card-heading">
         <strong>{label}</strong>
-        {active && <small>当前使用</small>}
+        {active && <small>{"Современное использование"}</small>}
         <InlineSelect
-          aria-label={label + "预设"}
+          aria-label={label + "Предусмотренные"}
           value={value.preset}
           onValueChange={(next) =>
             onChange(applyThemePreset(value, variant, next))
@@ -187,7 +187,7 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
           ))}
           {!options[value.preset] && (
             <option value={value.preset} disabled>
-              {presetNames[value.preset] || "自定义"}
+              {presetNames[value.preset] || "Самоопределение"}
             </option>
           )}
         </InlineSelect>
@@ -216,32 +216,26 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
       <div className="theme-preset-summary">
         <p>
           {presetInfo[value.preset]?.description ||
-            "自定义配色，可另存为主题以便下次使用。"}
+            "Устройство цвета может быть сохранено в качестве темы для последующего использования."}
         </p>
         <div
           className="theme-status-preview"
-          aria-label={label + "状态配色预览"}
+          aria-label={label + "Состояние цветового просмотра"}
           style={{ background: value.surface }}
         >
           <span style={{ color: vars["--success"] }}>
-            <CircleCheck size={13} />
-            成功
-          </span>
+            <CircleCheck size={13} />{"Успех"}</span>
           <span style={{ color: vars["--warning"] }}>
-            <TriangleAlert size={13} />
-            警告
-          </span>
+            <TriangleAlert size={13} />{"Предупреждение"}</span>
           <span style={{ color: vars["--danger"] }}>
-            <CircleX size={13} />
-            错误
-          </span>
+            <CircleX size={13} />{"Ошибки"}</span>
         </div>
       </div>
       <div className="theme-base-colors">
         {[
-          ["accent", "强调色"],
-          ["surface", "背景"],
-          ["ink", "文字"],
+          ["accent", "Подчеркивается цвет"],
+          ["surface", "Контекст"],
+          ["ink", "Тексты"],
         ].map(([key, name]) => (
           <ColorField
             key={key}
@@ -255,15 +249,11 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
         className="theme-customize"
         onClick={() => setAdvanced(!advanced)}
         aria-expanded={advanced}
-      >
-        自定义
-        <ChevronDown size={14} className={advanced ? "rotated" : ""} />
+      >{"Самоопределение"}<ChevronDown size={14} className={advanced ? "rotated" : ""} />
       </button>
       {advanced && (
         <div className="theme-options">
-          <p className="theme-options-hint">
-            未单独设置的颜色随基础配色自动调整。
-          </p>
+          <p className="theme-options-hint">{"Не отдельно настроенные цвета автоматически регулируются на основе цвета."}</p>
           {colorGroups.map((group) => (
             <details className="theme-color-group" key={group.label}>
               <summary>{group.label}</summary>
@@ -288,7 +278,7 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
               {group.entries.map(([key, name]) => (
                 <ColorField
                   key={key}
-                  label={label + "终端" + name}
+                  label={label + "Терминал" + name}
                   value={terminal[key]}
                   onChange={(color) => setColor("terminal", key, color)}
                   onReset={
@@ -306,7 +296,7 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
               background: terminal.background,
               color: terminal.foreground,
             }}
-            aria-label={label + "终端预览"}
+            aria-label={label + "Премьера терминалов"}
           >
             <span style={{ color: terminal.green }}>~/cage</span> ${" "}
             <span style={{ color: terminal.blue }}>echo</span> hello
@@ -320,13 +310,10 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
             }
             onClick={() => patch({ colors: {}, terminal: {} })}
           >
-            <RotateCcw size={13} />
-            恢复全部自动颜色
-          </button>
-          <label>
-            对比度 <output>{value.contrast}</output>
+            <RotateCcw size={13} />{"Восстановление полностью автоматического цвета"}</button>
+          <label>{"Противоположность "}<output>{value.contrast}</output>
             <input
-              aria-label={label + "对比度"}
+              aria-label={label + "Противоположность"}
               type="range"
               min="0"
               max="100"
@@ -334,12 +321,10 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
               onChange={(e) => patch({ contrast: Number(e.target.value) })}
             />
           </label>
-          <label>
-            界面字体
-            <InlineSelect editable
-              aria-label={label + "界面字体"}
+          <label>{"Интерфейсные шрифты"}<InlineSelect editable
+              aria-label={label + "Интерфейсные шрифты"}
               value={value.fonts.ui}
-              placeholder="系统默认"
+              placeholder={"По умолчанию"}
               onValueChange={(next) =>
                 patch({ fonts: { ...value.fonts, ui: next } })
               }
@@ -350,12 +335,10 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
               <option value="Arial" />
             </InlineSelect>
           </label>
-          <label>
-            代码字体
-            <InlineSelect editable
-              aria-label={label + "代码字体"}
+          <label>{"Кодный шрифт"}<InlineSelect editable
+              aria-label={label + "Кодный шрифт"}
               value={value.fonts.code}
-              placeholder="系统等宽字体"
+              placeholder={"Широкофайтные системы и т.д."}
               onValueChange={(next) =>
                 patch({ fonts: { ...value.fonts, code: next } })
               }
@@ -364,11 +347,11 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
             </InlineSelect>
           </label>
           <label className="appearance-switch">
-            <span>半透明侧栏</span>
+            <span>{"Полупрозрачная оболочка"}</span>
             <input
               type="checkbox"
               role="switch"
-              aria-label={label + "半透明侧栏"}
+              aria-label={label + "Полупрозрачная оболочка"}
               checked={!value.opaqueWindows}
               onChange={(e) => patch({ opaqueWindows: !e.target.checked })}
             />
@@ -416,7 +399,7 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
     run(async () => {
       const title = validateThemeName(name);
       if (!replace && themes.length >= customThemeLimit)
-        throw new Error("最多保存 50 个自定义主题，请先删除不需要的主题");
+        throw new Error("Прежде чем удалить нежелательные темы, вы можете сохранить не более 50 персональных темов.");
       const document = themeDocument(title, appearance);
       const item = {
         id: replace ? current.id : crypto.randomUUID(),
@@ -436,13 +419,13 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
       ) {
         setSelectedId(item.id);
         setName(title);
-        setNotice("主题已保存");
+        setNotice("Тема сохранена");
       }
     });
   const importText = async (text) => {
     const document = parseThemeDocument(text);
     if (themes.length >= customThemeLimit)
-      throw new Error("最多保存 50 个自定义主题，请先删除不需要的主题");
+      throw new Error("Прежде чем удалить нежелательные темы, вы можете сохранить не более 50 персональных темов.");
     const item = {
       id: crypto.randomUUID(),
       name: document.name,
@@ -459,7 +442,7 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
     ) {
       setSelectedId(item.id);
       setName(item.name);
-      setNotice("主题已导入并应用");
+      setNotice("Темы импортированы и применены");
     }
   };
   const importFile = () => {
@@ -474,7 +457,7 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
   };
   const exportFile = () =>
     run(async () => {
-      const title = name.trim() || matching?.name || "我的主题";
+      const title = name.trim() || matching?.name || "Моя тема";
       const text =
         JSON.stringify(themeDocument(title, appearance), null, 2) + "\n";
       const filename =
@@ -484,7 +467,7 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
           .slice(0, 80) + ".cage-theme.json";
       if (nativeAvailable()) {
         if (await native("exportTheme", { text, filename }))
-          setNotice("主题已导出");
+          setNotice("Тема выведена");
       } else {
         const url = URL.createObjectURL(
           new Blob([text], { type: "application/json" }),
@@ -496,25 +479,21 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        setNotice("已开始下载主题文件");
+        setNotice("Загрузить тематические документы");
       }
     });
   return (
-    <section className="theme-library" aria-label="我的主题">
+    <section className="theme-library" aria-label={"Моя тема"}>
       <div className="theme-library-heading">
         <div>
-          <h4>我的主题</h4>
-          <p>保存浅色、深色两套配色与字体，随时切换或分享。</p>
+          <h4>{"Моя тема"}</h4>
+          <p>{"Сохранить два цвета и шрифта в светлом и темном цветах, менять их или делиться ими в любое время."}</p>
         </div>
         <div className="theme-file-actions">
           <button disabled={busy || saving} onClick={importFile}>
-            <Upload size={14} />
-            导入主题
-          </button>
+            <Upload size={14} />{"Ввозить темы"}</button>
           <button disabled={busy} onClick={exportFile}>
-            <Download size={14} />
-            导出主题
-          </button>
+            <Download size={14} />{"Вывозить темы"}</button>
         </div>
       </div>
       <input
@@ -522,21 +501,21 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
         type="file"
         accept=".json,application/json"
         hidden
-        aria-label="选择主题文件"
+        aria-label={"Выбор тематических документов"}
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
           if (file)
             void run(async () => {
               if (file.size > themeFileLimit)
-                throw new Error("主题文件不能超过 256 KB");
+                throw new Error("Тематические файлы не могут превышать 256 КБ");
               await importText(await file.text());
             });
         }}
       />
       <div className="theme-library-fields">
         <InlineSelect
-          aria-label="已保存的主题"
+          aria-label={"Сохранившиеся темы"}
           value={current?.id || ""}
           disabled={busy || saving}
           onValueChange={(next) => {
@@ -545,18 +524,18 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
           }}
         >
           <option value="" disabled>
-            {themes.length ? "选择已保存的主题" : "尚无自定义主题"}
+            {themes.length ? "Выберите сохраненные темы" : "Пока нет темы, которые определяют"}
           </option>
           {themes.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
-              {item.id === current?.id && dirty ? " · 已修改" : ""}
+              {item.id === current?.id && dirty ? " • Измененные" : ""}
             </option>
           ))}
         </InlineSelect>
         <input
-          aria-label="主题名称"
-          placeholder="为当前配色命名"
+          aria-label={"Тематическое название"}
+          placeholder={"Название текущего цвета"}
           value={name}
           maxLength={80}
           onChange={(e) => setName(e.target.value)}
@@ -564,31 +543,25 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
         <button
           disabled={busy || saving || !name.trim()}
           onClick={() => save(false)}
-        >
-          另存为主题
-        </button>
+        >{"В качестве альтернативы"}</button>
       </div>
       {current && (
         <div className="theme-library-manage">
           <span>
-            {dirty ? "当前配色有未存入主题的修改" : "当前配色与已保存主题一致"}
+            {dirty ? "Современные цветовые изменения, не включенные в тематику" : "Современный цвет соответствует сохраненной тематике"}
           </span>
           {dirty && (
-            <button disabled={busy || saving} onClick={() => apply(current)}>
-              恢复已保存配色
-            </button>
+            <button disabled={busy || saving} onClick={() => apply(current)}>{"Восстановление сохранилось"}</button>
           )}
           <button
             disabled={busy || saving || !name.trim()}
             onClick={() => save(true)}
-          >
-            更新此主题
-          </button>
+          >{"Обновление этой темы"}</button>
           <button
             disabled={busy || saving}
             onClick={() =>
               run(async () => {
-                if (!confirm(`删除主题“${current.name}”？当前配色会保留。`))
+                if (!confirm(`Удаление тематических стержней${current.name}Я хочу, чтобы вы были уверены, что это будет лучше.`))
                   return;
                 if (
                   await update((previous) => ({
@@ -600,13 +573,11 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
                 ) {
                   setSelectedId("");
                   setName("");
-                  setNotice("主题已删除，当前配色已保留");
+                  setNotice("Тема удалена, текущий цвет сохранен");
                 }
               })
             }
-          >
-            删除
-          </button>
+          >{"Удаление"}</button>
         </div>
       )}
       {notice && (
@@ -651,19 +622,19 @@ export function AppearanceSettings() {
   return (
     <div className="appearance-settings">
       <div className="section-title">
-        <h3>外观</h3>
-        <p>更改自动保存并即时生效，无需重启项目。</p>
+        <h3>{"Оформление"}</h3>
+        <p>{"Изменение автоматически сохраняется и вступает в силу мгновенно, без необходимости возобновления проекта."}</p>
       </div>
       <fieldset disabled={loading || syncing} className="appearance-fields">
         <SettingRow
-          label="主题"
-          description="跟随系统，或固定使用浅色、深色外观。"
+          label={"Тема:"}
+          description={"Следуйте системе или используйте светлый, темный внешний вид."}
         >
-          <div className="appearance-mode" role="group" aria-label="主题模式">
+          <div className="appearance-mode" role="group" aria-label={"Тематические модели"}>
             {[
-              ["light", "浅色", Sun],
-              ["dark", "深色", Moon],
-              ["system", "跟随系统", Monitor],
+              ["light", "Некрасивый", Sun],
+              ["dark", "Глубокое", Moon],
+              ["system", "Следуйте за системой", Monitor],
             ].map(([mode, label, Icon]) => (
               <button
                 key={mode}
@@ -700,24 +671,24 @@ export function AppearanceSettings() {
             />
           ))}
         </div>
-        <h4>字体</h4>
+        <h4>{"Шрифты"}</h4>
         <SettingRow
-          label="界面字号"
-          description="调整导航、标签和设置中的文字大小。"
+          label={"Интерфейсные символы"}
+          description={"Настройка навигации, теги и размеров текстов в настройках."}
         >
           <FontSizeInput
-            label="界面字号"
+            label={"Интерфейсные символы"}
             value={appearance.uiFontSize}
             min={12}
             onChange={(value) => patch({ uiFontSize: value })}
           />
         </SettingRow>
         <SettingRow
-          label="代码字号"
-          description="调整内置终端与代码预览的文字大小。"
+          label={"Кодные буквы"}
+          description={"Встроенные терминалы и преобразования кода для изменения размеров текста."}
         >
           <FontSizeInput
-            label="代码字号"
+            label={"Кодные буквы"}
             value={appearance.codeFontSize}
             min={10}
             onChange={(value) => patch({ codeFontSize: value })}
@@ -727,7 +698,7 @@ export function AppearanceSettings() {
           className="appearance-sample"
           style={{ fontFamily: theme.fonts.ui || systemUIFont }}
         >
-          <span>在熟悉的工作区，专注下一步。</span>
+          <span>{"На следующий шаг в знакомой рабочей зоне."}</span>
           <code
             style={{
               fontFamily: theme.fonts.code || systemCodeFont,
@@ -737,75 +708,69 @@ export function AppearanceSettings() {
             const workspace = "Cage";
           </code>
         </div>
-        <h4>显示与交互</h4>
+        <h4>{"Показывают и взаимодействуют"}</h4>
         <SettingRow
-          label="使用指针光标"
-          description="悬停在按钮等可交互元素上时显示手形。"
+          label={"Использование светодиодных знаков"}
+          description={"Показывают форму рук при подвешивании на взаимодействующих элементах, таких как кнопки."}
         >
           <label className="appearance-switch">
             <input
               type="checkbox"
               role="switch"
-              aria-label="使用指针光标"
+              aria-label={"Использование светодиодных знаков"}
               checked={appearance.pointerCursors}
               onChange={(e) => patch({ pointerCursors: e.target.checked })}
             />
           </label>
         </SettingRow>
-        <SettingRow label="字体平滑">
+        <SettingRow label={"Типовой шрифт"}>
           <label className="appearance-switch">
             <input
               type="checkbox"
               role="switch"
-              aria-label="字体平滑"
+              aria-label={"Типовой шрифт"}
               checked={appearance.fontSmoothing}
               onChange={(e) => patch({ fontSmoothing: e.target.checked })}
             />
           </label>
         </SettingRow>
-        <SettingRow label="减少动态效果">
+        <SettingRow label={"Уменьшение динамических эффектов"}>
           <InlineSelect
-            aria-label="减少动态效果"
+            aria-label={"Уменьшение динамических эффектов"}
             value={appearance.reducedMotion}
             onValueChange={(next) => patch({ reducedMotion: next })}
           >
-            <option value="system">跟随系统</option>
-            <option value="on">开启</option>
-            <option value="off">关闭</option>
+            <option value="system">{"Следуйте за системой"}</option>
+            <option value="on">{"Откройте"}</option>
+            <option value="off">{"Закрыть"}</option>
           </InlineSelect>
         </SettingRow>
         <div className="appearance-import">
           <div>
-            <strong>沿用 Codex 的外观</strong>
-            <p>导入本机 Codex 当前的主题、配色与字体偏好。</p>
+            <strong>{"Посмотрите на Codex."}</strong>
+            <p>{"Импортируйте настоящие темы, цветы и предпочтения к стилю на кодекси."}</p>
           </div>
           <button onClick={sync}>
             {syncing ? (
               <LoaderCircle size={15} className="spin" />
             ) : (
               <Download size={15} />
-            )}
-            从本机 Codex 同步
-          </button>
+            )}{"С синхронизированием из самостоятельного Codex"}</button>
         </div>
       </fieldset>
       <div className="appearance-save-state" role="status">
         {saving ? (
           <>
-            <LoaderCircle size={13} className="spin" />
-            正在保存…
-          </>
+            <LoaderCircle size={13} className="spin" />{"Сохранить..."}</>
         ) : error ? (
           <>
-            <span>未保存</span>
-            <button className="text-button" onClick={retry}>
-              重试保存
-            </button>
+            <span>{"Не сохраненные"}</span>
+            <button className="text-button" onClick={retry}>{"Перепробуйте сохранить"}</button>
           </>
         ) : (
           <>
             <Check size={14} />
-            {synced ? "已同步 Codex 外观" : "更改自动保存，即时生效"}
+            {synced ? "Synchronized Codex - внешний вид" : "Автоматическое сохранение с немедленным вступлением в силу"}
           </>
         )}
       </div>

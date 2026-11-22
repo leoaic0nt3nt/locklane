@@ -2,9 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ "$(uname -s)" != Darwin ]]; then echo 'Cage.app must be built on macOS.' >&2; exit 1; fi
-case "${1:-}" in ''|--install|--macos-trial|--install-macos-trial|--intel-macos-test) ;; *) echo 'Usage: scripts/build-app.sh [--install|--macos-trial|--install-macos-trial|--intel-macos-test]' >&2; exit 2 ;; esac
+case "${1:-}" in ''|--install|--macos-trial|--install-macos-trial|--intel-macos-test|--locklane) ;; *) echo 'Usage: scripts/build-app.sh [--install|--macos-trial|--install-macos-trial|--intel-macos-test|--locklane]' >&2; exit 2 ;; esac
 bundle_id=io.github.lee-xeo.claude-cage
 app_name=Cage
+if [[ "${1:-}" == --locklane ]]; then
+  bundle_id=content.leo.locklane.cage
+  app_name='LOCKLANE Cage'
+fi
 if [[ "${1:-}" == *macos-trial ]]; then
   bundle_id+=.macos-trial
   app_name='Cage macOS'
@@ -67,7 +71,19 @@ if [[ "$(uname -m)" == x86_64 ]]; then
   bash scripts/build-intel-macos-runtime.sh "$bundle/Contents/Resources/intel-macos"
 fi
 if [[ "$(uname -m)" == arm64 || "$(uname -m)" == x86_64 ]]; then
-  bash scripts/guest-os/package-macos-guest.sh "$bundle/Contents/Resources/guest-os"
+  guest="$bundle/Contents/Resources/guest-os"
+  if [[ "${1:-}" == --locklane && -n "${LOCKLANE_CAGE_GUEST_APP:-}" ]]; then
+    source_bundle="$LOCKLANE_CAGE_GUEST_APP"
+    source_guest="$source_bundle/Contents/Resources/guest-os"
+    codesign --verify --deep --strict \
+      -R='anchor apple generic and identifier "io.github.lee-xeo.claude-cage" and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$source_bundle"
+    [[ "$(/usr/libexec/PlistBuddy -c 'Print :CageVersion' "$source_bundle/Contents/Info.plist")" == "$version" ]]
+    node scripts/guest-os/collect-macos-sshfs-sources.mjs verify \
+      "$source_guest/sources/cage-macos-guest-$version-source.tar.gz" "$source_guest/project/cage-sshfs" "$version"
+    ditto "$source_guest" "$guest"
+  else
+    bash scripts/guest-os/package-macos-guest.sh "$guest"
+  fi
   if [[ -d "$bundle/Contents/Resources/guest-os/licenses/sshfs" ]]; then
   mkdir -p "$bundle/Contents/Resources/licenses/sshfs"
   cp -R "$bundle/Contents/Resources/guest-os/licenses/sshfs/." "$bundle/Contents/Resources/licenses/sshfs/"
@@ -96,6 +112,7 @@ cat > "$bundle/Contents/Info.plist" <<PLIST
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>$app_name</string>
 <key>CFBundleDisplayName</key><string>$app_name</string>
+<key>CFBundleDevelopmentRegion</key><string>ru</string>
 <key>CFBundleIdentifier</key><string>$bundle_id</string>
 <key>CFBundleVersion</key><string>$build_version</string>
 <key>CFBundleShortVersionString</key><string>$short_version</string>

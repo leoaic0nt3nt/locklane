@@ -441,6 +441,9 @@ h1 {
   text-align: center;
   margin-top: var(--s3);
 }
+.cage-button {
+  margin-top: var(--s4);
+}
 .main-notice.error {
   color: var(--error);
 }

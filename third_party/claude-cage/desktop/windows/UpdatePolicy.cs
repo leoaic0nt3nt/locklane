@@ -15,7 +15,7 @@ internal static partial class UpdatePolicy
     {
         if (!Uri.TryCreate(raw, UriKind.Absolute, out var url) ||
             !IsWorkbench(raw, url.Port) || url.Port <= 0 || url.Fragment.Length < 2)
-            throw new InvalidDataException("后台返回了无效的工作台地址");
+            throw new InvalidDataException("На заднем плане возвращается недействительный адрес рабочего стола");
         return url;
     }
 
@@ -77,7 +77,7 @@ internal static partial class UpdatePolicy
         if (!string.Equals(Path.GetDirectoryName(directory), Path.GetFullPath(updateRoot).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) ||
             !Path.GetFileName(directory).StartsWith("download-", StringComparison.Ordinal) ||
             !string.Equals(Path.GetFileName(path), "Cage-setup.exe", StringComparison.Ordinal))
-            throw new InvalidDataException("更新安装包不属于 Cage 的私有下载目录");
+            throw new InvalidDataException("Создание обновления не относится к частному каталогу загрузки Cage");
         return path;
     }
 
@@ -87,7 +87,7 @@ internal static partial class UpdatePolicy
         while (!string.IsNullOrEmpty(entry))
         {
             if ((File.Exists(entry) || Directory.Exists(entry)) && (File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
-                throw new InvalidDataException("更新路径包含符号链接或目录联接");
+                throw new InvalidDataException("Обновление маршрута содержит символические ссылки или каталогические ссылки");
             entry = Path.GetDirectoryName(entry);
         }
     }

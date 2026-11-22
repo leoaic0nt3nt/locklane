@@ -21,9 +21,7 @@ createRoot(document.getElementById("root")).render(
     <ClientRoot>
       <Suspense
         fallback={
-          <div className="client-loading" role="status">
-            正在打开工作台…
-          </div>
+          <div className="client-loading" role="status">{"Открываем рабочую среду…"}</div>
         }
       >
         <Workbench />

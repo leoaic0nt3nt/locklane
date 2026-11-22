@@ -173,8 +173,8 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
         {current && <button
           className={`${menu ? "browser-menu-item" : "icon-button"} favorite-star ${favorite ? "saved" : ""}`}
           role={menu ? "menuitem" : undefined}
-          aria-label={favorite ? "编辑此页收藏" : "收藏此页"}
-          title={shortcut(favorite ? "编辑此页收藏 ⌘D" : "收藏此页 ⌘D")}
+          aria-label={favorite ? "Редактировать коллекцию этой страницы" : "Сборник этой страницы"}
+          title={shortcut(favorite ? "Редактировать данную страницу" : "Сохранение этой страницы")}
           disabled={!canSave || !data}
           onClick={(event) => {
             event.currentTarget.focus();
@@ -182,19 +182,19 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
           }}
         >
           <Star size={17} fill={favorite ? "currentColor" : "none"} />
-          {menu && <span>{favorite ? "编辑此页收藏" : "收藏此页"}</span>}
+          {menu && <span>{favorite ? "Редактировать коллекцию этой страницы" : "Сборник этой страницы"}</span>}
         </button>}
         <button
           ref={toggle}
           className={menu ? "browser-menu-item" : "icon-button"}
           role={menu ? "menuitem" : undefined}
-          aria-label="收藏夹"
-          title={shortcut("收藏夹 ⌘⇧O")}
+          aria-label={"Сборник бабочек"}
+          title={shortcut("Сборник \"О\"")}
           aria-expanded={open}
           onClick={() => (open ? setOpen(false) : show())}
         >
           <Folder size={17} />
-          {menu && <span>收藏夹</span>}
+          {menu && <span>{"Сборник бабочек"}</span>}
         </button>
       </div>
       {open &&
@@ -209,15 +209,15 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
             <section
               className="favorites-panel"
               role="dialog"
-              aria-label="收藏夹"
+              aria-label={"Сборник бабочек"}
               data-browser-dialog
             >
               <header>
-                <h2>收藏夹</h2>
+                <h2>{"Сборник бабочек"}</h2>
                 <button
                   className="icon-button"
-                  aria-label="新建收藏夹"
-                  title="新建收藏夹"
+                  aria-label={"Новая коллекционная ячейка"}
+                  title={"Новая коллекционная ячейка"}
                   disabled={!data || saving}
                   onClick={() => {
                     setError("");
@@ -228,7 +228,7 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                 </button>
                 <button
                   className="icon-button"
-                  aria-label="关闭收藏夹"
+                  aria-label={"Закрыть коллекционный ящик"}
                   onClick={() => setOpen(false)}
                 >
                   <X size={17} />
@@ -238,20 +238,20 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                 <Search size={15} />
                 <input
                   ref={search}
-                  aria-label="搜索收藏"
-                  placeholder="搜索收藏"
+                  aria-label={"Поиск коллекции"}
+                  placeholder={"Поиск коллекции"}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                 />
               </label>
               <div className="favorites-folder-select">
                 <InlineSelect
-                  aria-label="筛选收藏夹"
+                  aria-label={"Сборник фильтров"}
                   value={folder}
                   onValueChange={(next) => setFolder(next)}
                 >
-                  <option value="all">全部收藏</option>
-                  <option value="">未分类</option>
+                  <option value="all">{"Все собраны."}</option>
+                  <option value="">{"Не классифицированные"}</option>
                   {data?.folders.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.title}
@@ -262,8 +262,8 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                   <>
                     <button
                       className="icon-button"
-                      aria-label="重命名收藏夹"
-                      title="重命名收藏夹"
+                      aria-label={"Переименование коллекции"}
+                      title={"Переименование коллекции"}
                       disabled={saving}
                       onClick={() => {
                         setError("");
@@ -274,8 +274,8 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                     </button>
                     <button
                       className="icon-button"
-                      aria-label="删除收藏夹，收藏移至未分类"
-                      title="删除收藏夹，收藏移至未分类"
+                      aria-label={"Удаление пакетов коллекций и переход к неклассифицированным"}
+                      title={"Удаление пакетов коллекций и переход к неклассифицированным"}
                       disabled={saving}
                       onClick={() => remove(folder, true)}
                     >
@@ -287,21 +287,21 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
               {error && !editor && (
                 <div className="favorites-error" role="alert">
                   {error}
-                  <button onClick={load}>重试读取</button>
+                  <button onClick={load}>{"Повторное чтение"}</button>
                 </div>
               )}
               <div className="favorites-list">
                 {!data && !error && (
-                  <p className="favorites-empty">正在读取收藏…</p>
+                  <p className="favorites-empty">{"Читаю коллекцию..."}</p>
                 )}
                 {data && visible.length === 0 && (
                   <div className="favorites-empty">
                     <Star size={24} />
-                    <p>{query ? "没有匹配的收藏" : "这里还没有收藏"}</p>
+                    <p>{query ? "Не совпадающий сборник" : "Здесь нет никакой коллекции."}</p>
                     <span>
                       {query
-                        ? "试试其他名称或网址。"
-                        : "点击地址栏旁的星标，保存常用网页。"}
+                        ? "Попробуйте использовать другие имена или адреса."
+                        : "Нажмите на знаки рядом с адресом, чтобы сохранить часто используемые страницы."}
                     </span>
                   </div>
                 )}
@@ -325,8 +325,8 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                     </button>
                     <button
                       className="icon-button"
-                      aria-label={`编辑收藏 ${item.title}`}
-                      title="编辑收藏"
+                      aria-label={`Редактирование коллекции ${item.title}`}
+                      title={"Редактирование коллекции"}
                       disabled={saving}
                       onClick={() => {
                         setError("");
@@ -340,7 +340,7 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
               </div>
               {data && (
                 <footer>
-                  {visible.length} 个收藏<span>保存在此 Cage 环境</span>
+                  {visible.length}{" Сборник"}<span>{"Сохранение окружающей среды в Кэдже"}</span>
                 </footer>
               )}
             </section>
@@ -354,11 +354,11 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
               title={
                 editor.kind === "folder"
                   ? editor.id
-                    ? "重命名收藏夹"
-                    : "新建收藏夹"
+                    ? "Переименование коллекции"
+                    : "Новая коллекционная ячейка"
                   : editor.id
-                    ? "编辑收藏"
-                    : "添加收藏"
+                    ? "Редактирование коллекции"
+                    : "Добавление коллекции"
               }
               onClose={
                 saving
@@ -375,9 +375,7 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                       className="favorite-remove"
                       disabled={saving}
                       onClick={() => remove(editor.id)}
-                    >
-                      删除收藏
-                    </button>
+                    >{"Удаление коллекции"}</button>
                   )}
                   <button
                     disabled={saving}
@@ -385,16 +383,14 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                       setEditor(null);
                       setError("");
                     }}
-                  >
-                    取消
-                  </button>
+                  >{"Отмена"}</button>
                   <button
                     className="primary"
                     type="submit"
                     form="favorite-form"
                     disabled={saving}
                   >
-                    {saving ? "保存中…" : "保存"}
+                    {saving ? "Сохранить..." : "Сохранить"}
                   </button>
                 </>
               }
@@ -404,10 +400,8 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                 className="favorite-form"
                 onSubmit={save}
               >
-                <label>
-                  名称
-                  <input
-                    aria-label="收藏名称"
+                <label>{"Название"}<input
+                    aria-label={"Наименование коллекции"}
                     required
                     maxLength={250}
                     value={editor.title}
@@ -418,10 +412,8 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                 </label>
                 {editor.kind === "item" && (
                   <>
-                    <label>
-                      网址
-                      <input
-                        aria-label="收藏网址"
+                    <label>{"Адрес"}<input
+                        aria-label={"Сайт коллекции"}
                         type="url"
                         required
                         value={editor.url}
@@ -430,10 +422,8 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                         }
                       />
                     </label>
-                    <label>
-                      收藏夹
-                      <InlineSelect
-                        aria-label="保存到收藏夹"
+                    <label>{"Сборник бабочек"}<InlineSelect
+                        aria-label={"Сохранение в коллекционном ящике"}
                         value={editor.folder_id}
                         disabled={Boolean(editor.newFolder)}
                         onValueChange={(next) =>
@@ -443,7 +433,7 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                           })
                         }
                       >
-                        <option value="">未分类</option>
+                        <option value="">{"Не классифицированные"}</option>
                         {data?.folders.map((item) => (
                           <option key={item.id} value={item.id}>
                             {item.title}
@@ -451,12 +441,10 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
                         ))}
                       </InlineSelect>
                     </label>
-                    <label>
-                      新建收藏夹（可选）
-                      <input
-                        aria-label="新收藏夹名称"
+                    <label>{"Новый коллекционный кусочек (выборный)"}<input
+                        aria-label={"Новое название коллекции"}
                         maxLength={250}
-                        placeholder="填写名称后，将收藏保存到新文件夹"
+                        placeholder={"После заполнения названия сохраняется в новом папке."}
                         value={editor.newFolder || ""}
                         onChange={(event) =>
                           setEditor({

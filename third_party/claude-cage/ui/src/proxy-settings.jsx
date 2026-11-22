@@ -37,7 +37,7 @@ function usageLabel(raw) {
   return [
     values.total ? `${bytes(used)} / ${bytes(values.total)}` : "",
     Number(values.expire) > 0
-      ? `到期 ${new Date(Number(values.expire) * 1000).toLocaleDateString()}`
+      ? `Срок действия ${new Date(Number(values.expire) * 1000).toLocaleDateString()}`
       : "",
   ]
     .filter(Boolean)
@@ -169,7 +169,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
         await new Promise((resolve) => setTimeout(resolve, 500));
         current = (await api("/status")).job;
         if (current.id !== job.id)
-          throw new Error("操作已被其他任务替代，请查看当前状态");
+          throw new Error("Операция была заменена другими задачами, пожалуйста, посмотрите текущее состояние");
       } while (current.running);
       portDirty.current = false;
       const updated = await reload();
@@ -187,8 +187,8 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
               : null;
         setNotice(
           importedSource
-            ? `已导入 ${importedSource.nodes.length} 个节点，跳过 ${importedSource.skipped?.length || 0} 个${importedSource.skipped?.length ? "；可在来源下查看跳过原因" : ""}`
-            : current.message || "已完成",
+            ? `Импортировано ${importedSource.nodes.length} В этом случае мы должны быть готовы к этому. ${importedSource.skipped?.length || 0} Я не знаю.${importedSource.skipped?.length ? "• Ссылка на источник:" : ""}`
+            : current.message || "Готово",
         );
         setDelays({});
       }
@@ -203,9 +203,9 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
       !proxy.active &&
       status.vm_running &&
       !(await onConfirm({
-        title: "启用内置代理并重启环境？",
-        body: "首次启用或修改代理端口需要重启，当前终端会结束。后续只切换节点会保留终端进程，但网络连接会重新建立。",
-        confirm: "启用并重启",
+        title: "Включить встроенный прокси и перезапустить среду?",
+        body: "Первое включение или изменение провайдерского порта требует перезагрузки, и текущий терминал заканчивается. После этого только переключение узлов сохраняет процесс терминала, но сетевое соединение будет восстановлено.",
+        confirm: "Включить и запустить",
       }))
     )
       return;
@@ -229,7 +229,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                 setDelays((old) => ({ ...old, [id]: `${result.delay} ms` }));
             } catch {
               if (alive.current)
-                setDelays((old) => ({ ...old, [id]: "不可用 / 未载入" }));
+                setDelays((old) => ({ ...old, [id]: "Сервер недоступен" }));
             }
           }
         }),
@@ -294,7 +294,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
     return () => onDirty?.(false);
   }, [onDirty, routeChanged, initializing, Boolean(form)]);
   if (!proxy)
-    return <div className="proxy-loading" role={error ? "alert" : "status"}>{error || "正在读取代理配置…"}</div>;
+    return <div className="proxy-loading" role={error ? "alert" : "status"}>{error || "Читаем настройки прокси…"}</div>;
   const allNodes = proxy.sources.flatMap((s) =>
     s.nodes.map((n) => ({ ...n, source: s.name, sourceID: s.id })),
   );
@@ -302,7 +302,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
   const routeValid =
     route.every((id) => allNodes.some((n) => n.id === id)) &&
     new Set(route).size === route.length;
-  const routeName = (id) => allNodes.find((n) => n.id === id)?.name || "待选择";
+  const routeName = (id) => allNodes.find((n) => n.id === id)?.name || "Выбор";
   const updateHop = (index, id) =>
     setRouteDraft(route.map((current, i) => (i === index ? id : current)));
   const nodes = allNodes.filter(
@@ -316,12 +316,12 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
     <div className="proxy-manager">
       <div className="section-title">
         <div className="proxy-heading">
-          <h3>内置代理</h3>
+          <h3>{"Встроенный прокси"}</h3>
           <button
             type="button"
             className="icon-button proxy-help-toggle"
-            aria-label="代理使用说明"
-            title={helpOpen ? "收起代理使用说明" : "查看代理使用说明"}
+            aria-label={"Как настроить прокси"}
+            title={helpOpen ? "Свернуть инструкцию" : "Открыть инструкцию"}
             aria-expanded={helpOpen}
             aria-controls="proxy-help"
             onClick={() => setHelpOpen((open) => !open)}
@@ -329,7 +329,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
             <CircleHelp size={17} aria-hidden="true" />
           </button>
         </div>
-        <p>选择最终出口，按需添加中转，供 Cage 内所有程序共用。</p>
+        <p>{"Выбери общий выходной сервер для программ в Cage. При необходимости добавь промежуточный сервер."}</p>
       </div>
       {helpOpen && (
         <section
@@ -337,56 +337,35 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
           className="proxy-help"
           aria-labelledby="proxy-help-title"
         >
-          <h4 id="proxy-help-title">代理使用说明</h4>
-          <p className="proxy-help-intro">
-            Cage 自带代理核心，无需另外安装
-            Clash。请先准备你已有的代理订阅或节点信息，Cage 不提供代理节点。
-          </p>
+          <h4 id="proxy-help-title">{"Как настроить прокси"}</h4>
+          <p className="proxy-help-intro">{"Cage запускает собственный движок прокси. Для подключения понадобится твоя подписка или параметры сервера."}</p>
           <ol className="proxy-help-steps">
             <li>
-              <strong>导入你的代理</strong>
-              <p>打开「订阅」→「添加来源」，填写来源名称，再选择一种方式：</p>
+              <strong>{"Добавь свой прокси"}</strong>
+              <p>{"Откройте \"подписка\"→ \"добавление источника\", заполните имя источника, а затем выберите один из способов:"}</p>
               <ul>
                 <li>
-                  <strong>订阅链接：</strong>从代理服务商处复制 Clash/Mihomo
-                  格式的 HTTPS
-                  订阅地址，粘贴后点击「导入并验证」。首次还没有可用节点时，勾选「通过主机网络下载这份订阅」；主机需要能访问该地址。
-                </li>
+                  <strong>{"Ссылка на подписку"}</strong>{" При первой настройке можно загрузить подписку через сеть компьютера. Для этого адрес подписки должен быть доступен с компьютера."}</li>
                 <li>
-                  <strong>本地 YAML：</strong>拖入或选择配置文件，或粘贴含节点的
-                  YAML 配置，再点击「导入并验证」。可从已有代理客户端导出配置。
-                </li>
+                  <strong>{"Файл YAML"}</strong>{" Выбери файл Clash/Mihomo или вставь его содержимое. Затем нажми «Импортировать и проверить»."}</li>
                 <li>
-                  <strong>手动节点：</strong>支持 HTTP CONNECT、SOCKS5 和 SSH。填写节点名称、服务器地址、端口及认证信息；SSH 可选择密码或私钥认证，再点击「导入并验证」。
-                </li>
+                  <strong>{"Сервер вручную"}</strong>{" Введи имя, адрес, порт и данные для входа. Поддерживаются HTTP CONNECT, SOCKS5 и SSH. Для SSH можно использовать пароль или закрытый ключ."}</li>
               </ul>
             </li>
             <li>
-              <strong>选择节点并启用</strong>
-              <p>
-                导入完成后切到「节点」，选择最终出口，再点击「应用代理」。住宅代理无法从国内连接时，选择「链式代理」，在它前面添加可连接的中转节点；节点可以来自不同订阅。首次启用时若环境正在运行，需要重启；后续切换只重建网络连接。
-              </p>
+              <strong>{"Выбери и включи сервер"}</strong>
+              <p>{"Открой «Серверы», выбери выходной сервер и нажми «Применить прокси». Можно собрать цепочку из серверов разных подписок."}</p>
             </li>
             <li>
-              <strong>确认可以联网</strong>
+              <strong>{"Проверь подключение"}</strong>
               <p>
-                {initializing ? "点击“开始安装”，等待客机安装和网络检查完成。以初始化界面的检查结果为准；" : "回到工作台启动环境，等待网络检查通过。以工作台的联网状态为准；"}「测速」只检测节点延迟。Cage
-                内的浏览器、终端和开发工具会共用所选节点，无需分别配置代理。
-              </p>
+                {initializing ? "Начни установку виртуальной машины и дождись проверки сети. " : "Запусти рабочую среду и дождись проверки сети. "}{"Измерение задержки проверяет доступность сервера. Браузер, терминал и редактор используют общий выбранный маршрут."}</p>
             </li>
           </ol>
           <div className="proxy-help-notes">
-            <strong>导入失败或无法联网？</strong>
-            <p>
-              确认复制的是订阅地址，而非服务商登录页或管理页。暂不支持单条分享链接、Base64
-              节点列表，以及只引用远程节点列表的配置；请向服务商获取含节点的
-              Clash/Mihomo YAML。
-            </p>
-            <p>
-              订阅下载失败时，可检查主机是否能访问订阅地址，或改用本地
-              YAML。节点不可用时，换一个节点并查看「诊断」；更换节点后仍需通过出口
-              IP 和地区检查。
-            </p>
+            <strong>{"Подписка или сервер не подключается?"}</strong>
+            <p>{"Вставь ссылку на подписку Clash/Mihomo с описанием серверов. Адрес панели, отдельные ссылки, списки Base64 и YAML только со ссылками на удалённые списки здесь не импортируются."}</p>
+            <p>{"Если ссылка недоступна с компьютера, загрузи локальный YAML. Если сервер не отвечает, выбери другой и проверь его выходной IP в диагностике."}</p>
           </div>
         </section>
       )}
@@ -394,20 +373,18 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
         <Server size={22} />
         <div>
           <strong>
-            {selected ? `最终出口 · ${selected.name}` : "尚未配置代理节点"}
+            {selected ? `Выходной сервер · ${selected.name}` : "Сервер прокси не настроен"}
           </strong>
           {savedRoute.length > 1 && (
-            <span className="proxy-current-route">
-              当前链路：{savedRoute.map(routeName).join(" → ")}
+            <span className="proxy-current-route">{"Текущий маршрут"}{savedRoute.map(routeName).join(" → ")}
             </span>
           )}
           <span>
             {proxy.active
               ? proxy.running
-                ? "Cage 自带核心运行中"
-                : "核心未就绪"
-              : "请选择节点后应用，未配置时无法联网"}{" "}
-            · 独立端口 {proxy.port}
+                ? "Движок Cage запущен"
+                : "Движок прокси не готов"
+              : "Пожалуйста, выберите приложение после узлов, которое не может подключаться к сети, если оно не настроено"}{" "}{"• Независимые порты "}{proxy.port}
           </span>
         </div>
         <span className={`proxy-badge ${proxy.network_open ? "online" : ""}`}>
@@ -415,26 +392,19 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
         </span>
       </div>
       {proxy.active && status.location && (
-        <p className="field-help">
-          最近检测出口：{status.location.ip} · {status.location.country}{" "}
-          {status.location.city}。联网是否放行以工作台检查状态为准。
-        </p>
+        <p className="field-help">{"Недавние экспорты:"}{status.location.ip} · {status.location.country}{" "}
+          {status.location.city}{"В связи с этим, он также отметил, что в ходе работы в офисе \"Республика Башкортостан\" было проведено проверку состояния работы с рабочим столом."}</p>
       )}
       {!proxy.core_available && (
-        <div role="alert" className="error-message">
-          安装包缺少随附代理核心，请重新构建或安装完整 Cage 应用。
-        </div>
+        <div role="alert" className="error-message">{"Инсталляционный пакет отсутствует, поэтому необходимо перестроить или установить полную Cage-приложение."}</div>
       )}
-      <p className="field-help">
-        仅允许经节点转发的 IPv4 TCP 和 DNS；公网 UDP、IPv6、ICMP
-        持续阻断。切换会关闭旧网络连接并重新检查出口。
-      </p>
-      <div role="tablist" aria-label="代理管理" className="proxy-tabs">
+      <p className="field-help">{"IPv4 TCP и DNS, которые допускаются только через узлы; открытая сеть UDP, IPv6, ICMP продолжают блокироваться."}</p>
+      <div role="tablist" aria-label={"Управление прокси"} className="proxy-tabs">
         {[
-          ["nodes", "节点"],
-          ["sources", "订阅"],
-          ["connections", "连接"],
-          ["diagnostics", "诊断"],
+          ["nodes", "Серверы"],
+          ["sources", "Подписки"],
+          ["connections", "Подключение"],
+          ["diagnostics", "Диагностика"],
         ].map(([id, label]) => (
           <button
             key={id}
@@ -455,22 +425,20 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
             >
               <div className="proxy-route-heading">
                 <div>
-                  <h4 id="proxy-route-title">配置连接方式</h4>
-                  <p>直接使用一个出口，或经中转连接住宅代理。</p>
+                  <h4 id="proxy-route-title">{"Настройка подключения"}</h4>
+                  <p>{"Подключись к одному серверу или добавь промежуточный."}</p>
                 </div>
                 <div
                   className="proxy-route-mode"
                   role="group"
-                  aria-label="连接方式"
+                  aria-label={"Способ подключения"}
                 >
                   <button
                     type="button"
                     aria-pressed={route.length === 1}
                     disabled={busy}
                     onClick={() => setRouteDraft([route.at(-1)])}
-                  >
-                    单节点
-                  </button>
+                  >{"Один сервер"}</button>
                   <button
                     type="button"
                     aria-pressed={route.length > 1}
@@ -478,17 +446,15 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                     onClick={() => {
                       if (route.length === 1) setRouteDraft(["", route[0]]);
                     }}
-                  >
-                    链式代理
-                  </button>
+                  >{"Цепочка прокси"}</button>
                 </div>
               </div>
               <ol className="proxy-route-hops">
                 {route.map((id, index) => {
                   const final = index === route.length - 1;
                   const label = final
-                    ? "最终出口"
-                    : `中转节点${route.length > 2 ? ` ${index + 1}` : ""}`;
+                    ? "Выходной сервер"
+                    : `Промежуточный сервер${route.length > 2 ? ` ${index + 1}` : ""}`;
                   return (
                     <li
                       key={index}
@@ -506,14 +472,11 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                           disabled={busy}
                           onValueChange={(next) => updateHop(index, next)}
                         >
-                          <option value="" disabled>
-                            请选择{label}
+                          <option value="" disabled>{"Выбрать"}{label}
                           </option>
                           {Boolean(id) &&
                             !allNodes.some((n) => n.id === id) && (
-                              <option value={id} disabled>
-                                节点已被移除，请重新选择
-                              </option>
+                              <option value={id} disabled>{"Удаление узлов, пожалуйста, переоборудуйте"}</option>
                             )}
                           {proxy.sources.map((src) => (
                             <optgroup key={src.id} label={src.name}>
@@ -531,15 +494,15 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                             </optgroup>
                           ))}
                         </InlineSelect>
-                        {final && <small>目标网站看到此节点的出口 IP</small>}
+                        {final && <small>{"Сайты увидят выходной IP этого сервера"}</small>}
                       </div>
                       {!final && (
                         <button
                           className="icon-button proxy-hop-remove"
                           type="button"
                           disabled={busy}
-                          aria-label={`移除${label}`}
-                          title={`移除${label}`}
+                          aria-label={`Удаление${label}`}
+                          title={`Удаление${label}`}
                           onClick={() =>
                             setRouteDraft(route.filter((_, i) => i !== index))
                           }
@@ -560,11 +523,9 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                     setRouteDraft([...route.slice(0, -1), "", route.at(-1)])
                   }
                 >
-                  <Plus size={14} />
-                  添加中转
-                </button>
+                  <Plus size={14} />{"Добавить свертывание"}</button>
               )}
-              <div className="proxy-route-preview" aria-label="待应用链路">
+              <div className="proxy-route-preview" aria-label={"Ссылка на приложение"}>
                 <Route size={16} aria-hidden="true" />
                 <span>Cage</span>
                 {route.map((id, index) => (
@@ -574,15 +535,15 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                   </React.Fragment>
                 ))}
                 <ArrowRight size={13} aria-hidden="true" />
-                <span>目标网站</span>
+                <span>{"Целевой сайт"}</span>
               </div>
               <div className="proxy-route-actions">
                 <span aria-live="polite">
                   {routeChanged
-                    ? "有未应用的代理修改"
+                    ? "Есть неприменённые изменения"
                     : proxy.active
-                      ? "当前配置已应用"
-                      : "选择完成后应用代理"}
+                      ? "Настройки применены"
+                      : "Выбери выходной сервер и примени настройки"}
                 </span>
                 <div>
                   {routeDraft !== null && (
@@ -590,9 +551,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                       type="button"
                       disabled={busy}
                       onClick={() => setRouteDraft(null)}
-                    >
-                      撤销修改
-                    </button>
+                    >{"Отменить изменения"}</button>
                   )}
                   <button
                     type="button"
@@ -607,7 +566,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                     ) : (
                       <Check size={14} />
                     )}
-                    {routeChanged || !proxy.active ? "应用代理" : "重新应用"}
+                    {routeChanged || !proxy.active ? "Применить прокси" : "Применить заново"}
                   </button>
                 </div>
               </div>
@@ -625,7 +584,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
           )}
           {allNodes.length > 0 && (
             <div className="proxy-node-heading">
-              <h4>可用节点</h4>
+              <h4>{"Доступные серверы"}</h4>
               <button
                 type="button"
                 disabled={busy}
@@ -635,27 +594,25 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                   setMode("url");
                 }}
               >
-                <Plus size={14} />
-                添加来源
-              </button>
+                <Plus size={14} />{"Добавить источник"}</button>
             </div>
           )}
           <div className="proxy-toolbar">
             <label className="proxy-search">
               <Search size={15} />
               <input
-                aria-label="搜索节点"
+                aria-label={"Поиск серверов"}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="搜索节点、来源或协议"
+                placeholder={"Поиск узлов, источников или протоколов"}
               />
             </label>
             <InlineSelect
-              aria-label="节点来源"
+              aria-label={"Источник серверов"}
               value={source}
               onValueChange={(next) => setSource(next)}
             >
-              <option value="">全部来源</option>
+              <option value="">{"Все источники"}</option>
               {proxy.sources.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -664,18 +621,16 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
             </InlineSelect>
             <button
               disabled={busy || !proxy.running || !nodes.length}
-              title="检测 HTTP 往返延迟，通常不含建连开销，不代表网页首开耗时"
+              title={"Детекция HTTP-воротного задержки, которая обычно не включает в себя расходы на застройку, не означает, что веб-страницы начинают тратить время."}
               onClick={() => measure(nodes.map((n) => n.id))}
             >
-              <Activity size={14} />
-              测速
-            </button>
+              <Activity size={14} />{"Проверить задержку"}</button>
           </div>
           {!allNodes.length ? (
             <div className="proxy-empty">
               <Download size={26} />
-              <strong>添加第一份节点来源</strong>
-              <p>支持 Clash/Mihomo YAML 订阅、本地配置或手动节点。</p>
+              <strong>{"Добавление первого источника узлов"}</strong>
+              <p>{"Поддерживает Clash/Mihomo YAML подписки, локальные настройки или ручные узлы."}</p>
               <button
                 onClick={() => {
                   setTab("sources");
@@ -683,9 +638,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                   setMode("url");
                 }}
               >
-                <Plus size={15} />
-                添加来源
-              </button>
+                <Plus size={15} />{"Добавить источник"}</button>
             </div>
           ) : (
             <div className="proxy-node-list">
@@ -703,12 +656,12 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                     }
                     title={
                       route.slice(0, -1).includes(n.id)
-                        ? "此节点已用作中转"
-                        : "选为最终出口，点击应用代理后生效"
+                        ? "Этот узел использовался в качестве переключения."
+                        : "Сервер выбран. Нажми «Применить прокси», чтобы подключиться"
                     }
                     onClick={() => updateHop(route.length - 1, n.id)}
                     aria-pressed={n.id === route.at(-1)}
-                    aria-label={`选择节点 ${n.name}`}
+                    aria-label={`Выбрать сервер ${n.name}`}
                   >
                     <span className="proxy-radio">
                       {n.id === route.at(-1) && <Check size={12} />}
@@ -722,15 +675,15 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                   </button>
                   {savedRoute.includes(n.id) && (
                     <span className="proxy-node-role">
-                      {n.id === proxy.selected ? "当前出口" : "当前中转"}
+                      {n.id === proxy.selected ? "Текущий выходной сервер" : "Текущий промежуточный сервер"}
                     </span>
                   )}
                   <span className="proxy-delay">
-                    {delays[n.id] || "未测速"}
+                    {delays[n.id] || "Неизмеримая скорость"}
                   </span>
                   <button
-                    aria-label={`测速 ${n.name}`}
-                    title="检测此节点到 www.gstatic.com 的 HTTP 往返延迟，通常不含建连开销，不代表网页首开耗时"
+                    aria-label={`Проверить задержку ${n.name}`}
+                    title={"HTTP-обратная задержка, обнаруженная на этом узле, к www.gstatic.com, обычно не включает в себя расходов на подключение, и не означает времени, которое требуется для начала работы веб-страницы."}
                     disabled={busy || !proxy.running}
                     onClick={() => measure([n.id])}
                   >
@@ -739,7 +692,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                 </div>
               ))}
               {!nodes.length && (
-                <p className="field-help">没有符合搜索条件的节点。</p>
+                <p className="field-help">{"Не существует ни одного узла, который соответствует поисковым условиям."}</p>
               )}
             </div>
           )}
@@ -752,16 +705,11 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
               type="checkbox"
               checked={hostRefresh}
               onChange={(e) => setHostRefresh(e.target.checked)}
-            />
-            手动更新订阅时通过主机网络下载
-          </label>
-          <p className="field-help">
-            自动更新始终使用当前配置的代理，不会切换到主机下载。
-          </p>
+            />{"Скачать в сети хозяина при обновлении подписки вручную"}</label>
+          <p className="field-help">{"Для автообновления подписок используется текущий прокси."}</p>
           <div className="proxy-toolbar">
             <span>
-              {proxy.sources.length} 个来源 · {allNodes.length} 个节点
-            </span>
+              {proxy.sources.length}{" Источник: "}{allNodes.length}{" Ноты"}</span>
             <button
               disabled={busy}
               onClick={() => {
@@ -769,22 +717,19 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                 setMode("url");
               }}
             >
-              <Plus size={14} />
-              添加来源
-            </button>
+              <Plus size={14} />{"Добавить источник"}</button>
           </div>
           {proxy.sources.map((s) => (
             <div className="proxy-source" key={s.id}>
               <div>
                 <strong>{s.name}</strong>
                 <small>
-                  {s.remote ? s.host : "本地导入"} · {s.nodes.length} 个节点 ·{" "}
+                  {s.remote ? s.host : "Импорт из файла"} · {s.nodes.length}{" Ноты ·"}{" "}
                   {s.interval_hours && s.remote
-                    ? `每 ${s.interval_hours} 小时更新`
-                    : "手动更新"}
+                    ? `Каждый ${s.interval_hours} Часовое обновление`
+                    : "Обновить вручную"}
                 </small>
-                <small>
-                  更新于 {new Date(s.updated_at).toLocaleString()}
+                <small>{"Обновлено "}{new Date(s.updated_at).toLocaleString()}
                   {usageLabel(s.usage) && ` · ${usageLabel(s.usage)}`}
                 </small>
                 {s.error && (
@@ -792,15 +737,10 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                 )}
                 {s.skipped?.length > 0 && (
                   <details className="proxy-source-skipped">
-                    <summary>
-                      已导入 {s.nodes.length} 个节点，跳过 {s.skipped.length} 个
-                      · 查看原因
-                    </summary>
+                    <summary>{"Импортировано "}{s.nodes.length}{" В этом случае мы должны быть готовы к этому. "}{s.skipped.length}{" Смотрите, почему."}</summary>
                     <ul>
                       {s.skipped.map((issue) => (
-                        <li key={issue.index}>
-                          第 {issue.index} 个节点
-                          {issue.name && `「${issue.name}」`}
+                        <li key={issue.index}>{"Второй "}{issue.index}{" Ноты"}{issue.name && `「${issue.name}」`}
                           {issue.type && `（${issue.type}）`}：{issue.reason}
                         </li>
                       ))}
@@ -812,7 +752,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                 {s.remote && (
                   <button
                     disabled={busy}
-                    aria-label={`更新 ${s.name}`}
+                    aria-label={`Обновление ${s.name}`}
                     onClick={() =>
                       mutate("refresh", {
                         id: s.id,
@@ -825,7 +765,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                 )}
                 <button
                   disabled={busy}
-                  aria-label={`编辑 ${s.name}`}
+                  aria-label={`Редакция ${s.name}`}
                   onClick={() => {
                     setForm({
                       ...emptyForm,
@@ -841,15 +781,15 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                 </button>
                 <button
                   disabled={busy}
-                  aria-label={`删除 ${s.name}`}
+                  aria-label={`Удаление ${s.name}`}
                   onClick={async () => {
                     if (
                       await onConfirm({
-                        title: `删除来源“${s.name}”？`,
+                        title: `Удаление источника${s.name}”？`,
                         body: s.nodes.some((n) => n.id === proxy.selected)
-                          ? "当前节点来自此来源。删除后 Cage 会保持离线，直到你选择其他节点。"
-                          : "将移除此来源及其节点，本地项目文件不受影响。",
-                        confirm: "删除来源",
+                          ? "Текущие узлы поступают из этого источника. После их удаления Cage остается отключенным, пока вы не выберете другие узлы."
+                          : "Удаление этого источника и его узлов, не затрагивающие документы местных проектов.",
+                        confirm: "Удалить источник",
                       })
                     )
                       mutate("delete", { id: s.id });
@@ -862,13 +802,13 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
           ))}
           {form && (
             <div className="proxy-import">
-              <h4>{form.id ? "编辑来源" : "添加节点来源"}</h4>
+              <h4>{form.id ? "Изменить источник" : "Добавить источник серверов"}</h4>
               {!form.id && (
                 <div className="proxy-tabs">
                   {[
-                    ["url", "订阅链接"],
-                    ["file", "本地 YAML"],
-                    ["manual", "手动节点"],
+                    ["url", "Ссылка на подписку"],
+                    ["file", "Файл YAML"],
+                    ["manual", "Сервер вручную"],
                   ].map(([id, label]) => (
                     <button
                       key={id}
@@ -883,19 +823,17 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                   ))}
                 </div>
               )}
-              <label>
-                来源名称
-                <input
+              <label>{"Название источника"}<input
                   value={form.name}
                   maxLength={100}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="例如：日常代理"
+                  placeholder={"Например, основной прокси"}
                 />
               </label>
               {mode === "url" && (!form.id || form.remote) && (
                 <>
                   <label>
-                    {form.id ? "新订阅链接（留空保留）" : "订阅链接"}
+                    {form.id ? "Ссылка на новое подписку (остановить)" : "Ссылка на подписку"}
                     <input
                       value={form.url}
                       type="url"
@@ -906,10 +844,8 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                       placeholder="https://…"
                     />
                   </label>
-                  <label>
-                    自动更新间隔
-                    <InlineSelect
-                      aria-label="自动更新间隔"
+                  <label>{"Интервал автообновления"}<InlineSelect
+                      aria-label={"Интервал автообновления"}
                       value={form.interval_hours}
                       onValueChange={(next) =>
                         setForm({
@@ -919,11 +855,11 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                       }
                     >
                       {[
-                        [0, "仅手动更新"],
-                        [1, "每小时"],
-                        [6, "每 6 小时"],
-                        [24, "每天"],
-                        [168, "每周"],
+                        [0, "Только вручную"],
+                        [1, "Каждый час"],
+                        [6, "Каждые 6 часов"],
+                        [24, "Каждый день"],
+                        [168, "Каждую неделю"],
                       ].map(([v, label]) => (
                         <option value={v} key={v}>
                           {label}
@@ -939,13 +875,9 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                         onChange={(e) =>
                           setForm({ ...form, host_download: e.target.checked })
                         }
-                      />
-                      通过主机网络下载这份订阅
-                    </label>
+                      />{"Загрузить подписку через сеть компьютера"}</label>
                   )}
-                  <p className="field-help">
-                    默认经当前配置的代理下载。首次没有可用节点时，可勾选主机下载或导入本地文件；失败不会自动改用其他路径。
-                  </p>
+                  <p className="field-help">{"По умолчанию загрузка текущей конфигурации. В первый раз, когда нет доступных узлов, можно выбрать хозяин, чтобы загрузить или ввозить локальные файлы; неудача не будет автоматически меняться с другими путями."}</p>
                 </>
               )}
               {mode === "file" && !form.id && (
@@ -971,20 +903,16 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
               {mode === "manual" && !form.id && (
                 <>
                   <div className="field-row">
-                    <label>
-                      节点名称
-                      <input
+                    <label>{"Название сервера"}<input
                         value={manual.name}
                         onChange={(e) =>
                           setManual({ ...manual, name: e.target.value })
                         }
                       />
                     </label>
-                    <label>
-                      协议
-                      <InlineSelect
+                    <label>{"Протокол"}<InlineSelect
                         inline
-                        aria-label="协议"
+                        aria-label={"Протокол"}
                         value={manual.type}
                         onValueChange={(next) =>
                           setManual({
@@ -1003,19 +931,15 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                     </label>
                   </div>
                   <div className="field-row">
-                    <label>
-                      服务器
-                      <input
+                    <label>{"Сервер"}<input
                         value={manual.server}
                         onChange={(e) =>
                           setManual({ ...manual, server: e.target.value })
                         }
-                        placeholder="域名或 IP"
+                        placeholder={"Домен или IP"}
                       />
                     </label>
-                    <label>
-                      端口
-                      <input
+                    <label>{"Порт"}<input
                         type="number"
                         min="1"
                         max="65535"
@@ -1027,25 +951,23 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                     </label>
                   </div>
                   {manualSSH && (
-                    <label>
-                      认证方式
-                      <InlineSelect
+                    <label>{"Способ аутентификации"}<InlineSelect
                         inline
-                        aria-label="认证方式"
+                        aria-label={"Способ аутентификации"}
                         value={manual.sshAuth}
                         onValueChange={(next) => setManual({
                           ...manual, sshAuth: next,
                           ...(next !== manual.sshAuth ? { password: "", privateKey: "", passphrase: "" } : {}),
                         })}
                       >
-                        <option value="password">密码</option>
-                        <option value="private-key">私钥</option>
+                        <option value="password">{"Коды"}</option>
+                        <option value="private-key">{"Закрытый ключ"}</option>
                       </InlineSelect>
                     </label>
                   )}
                   <div className="field-row">
                     <label>
-                      {manualSSH ? "用户名（必填）" : "用户名"}
+                      {manualSSH ? "Имя пользователя" : "Имя пользователя"}
                       <input
                         value={manual.username}
                         autoComplete="off"
@@ -1055,7 +977,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                       />
                     </label>
                     {(!manualSSH || manual.sshAuth === "password") && <label>
-                      {manualSSH ? "密码（必填）" : "密码"}
+                      {manualSSH ? "Пароль" : "Коды"}
                       <input
                         type="password"
                         value={manual.password}
@@ -1068,10 +990,8 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                   </div>
                   {manualSSH && <>
                     {manual.sshAuth === "private-key" && <>
-                      <label>
-                        私钥内容（必填）
-                        <textarea
-                          aria-label="私钥内容（必填）"
+                      <label>{"Содержание частного ключа (необходимо)"}<textarea
+                          aria-label={"Содержание частного ключа (необходимо)"}
                           value={manual.privateKey}
                           rows={7}
                           spellCheck={false}
@@ -1081,10 +1001,8 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                           placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                         />
                       </label>
-                      <p className="field-help">粘贴完整 PEM / OpenSSH 私钥内容，不支持填写本机文件路径。</p>
-                      <label>
-                        私钥口令（可选）
-                        <input
+                      <p className="field-help">{"Записывается весь контент PEM / OpenSSH в частном ключе и не поддерживается заполнение путей для локальных файлов."}</p>
+                      <label>{"Оригинальное название:"}<input
                           type="password"
                           value={manual.passphrase}
                           autoComplete="new-password"
@@ -1092,10 +1010,8 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                         />
                       </label>
                     </>}
-                    <label>
-                      服务器公钥（可选，建议填写）
-                      <textarea
-                        aria-label="服务器公钥（可选，建议填写）"
+                    <label>{"Серверный ключ (выборный, рекомендуется заполнить)"}<textarea
+                        aria-label={"Серверный ключ (выборный, рекомендуется заполнить)"}
                         value={manual.hostKey}
                         rows={2}
                         spellCheck={false}
@@ -1104,14 +1020,12 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                         placeholder="ssh-ed25519 AAAA…"
                       />
                     </label>
-                    <p className="field-help">填写可信的服务器公钥以核对服务器身份，每行一条；留空时不校验服务器身份。SSH 仅转发 TCP。</p>
+                    <p className="field-help">{"Заполните надежный серверный ключ для проверки личности сервера, по строке; не проверяйте имя сервера в пустую минуту."}</p>
                   </>}
                 </>
               )}
               <div className="proxy-form-actions">
-                <button disabled={busy} onClick={() => { setForm(null); setManual(emptyManual); }}>
-                  取消
-                </button>
+                <button disabled={busy} onClick={() => { setForm(null); setManual(emptyManual); }}>{"Отмена"}</button>
                 <button
                   className="primary"
                   disabled={
@@ -1126,7 +1040,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                   }
                   onClick={submit}
                 >
-                  {form.id ? "保存来源" : "导入并验证"}
+                  {form.id ? "Сохранить источник" : "Импортировать и проверить"}
                 </button>
               </div>
             </div>
@@ -1136,19 +1050,14 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
       {tab === "connections" && (
         <>
           <div className="proxy-metrics">
-            <span>
-              上传 <strong>{bytes(rates.up)}/s</strong>
-              <small>累计 {bytes(connections.uploadTotal)}</small>
+            <span>{"Отправлено "}<strong>{bytes(rates.up)}/s</strong>
+              <small>{"Всего "}{bytes(connections.uploadTotal)}</small>
             </span>
-            <span>
-              下载 <strong>{bytes(rates.down)}/s</strong>
-              <small>累计 {bytes(connections.downloadTotal)}</small>
+            <span>{"Загрузить "}<strong>{bytes(rates.down)}/s</strong>
+              <small>{"Всего "}{bytes(connections.downloadTotal)}</small>
             </span>
           </div>
-          <p className="field-help">
-            显示当前核心的连接与流量，包含 Cage
-            自身检测请求；重启核心后累计值重置。
-          </p>
+          <p className="field-help">{"Показывает текущие связи и потоки ядра, включая запросы Cage для собственного обнаружения; после возобновления работы ядра переставляет накопительное значение."}</p>
           <div className="proxy-node-list">
             {connections.connections.map((c) => (
               <div className="proxy-connection" key={c.id}>
@@ -1162,25 +1071,20 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
               </div>
             ))}
             {!connections.connections.length && (
-              <p className="proxy-empty">暂无活动连接</p>
+              <p className="proxy-empty">{"Активных подключений нет"}</p>
             )}
           </div>
         </>
       )}
       {tab === "diagnostics" && (
         <>
-          <p className="field-help">
-            随附核心 {proxy.version || "未运行"}。以下为 Cage
-            状态摘要；含凭据风险的核心原始日志不向页面公开。
-          </p>
+          <p className="field-help">{"Включение в ядро "}{proxy.version || "Остановлен"}{"Сюда приведены краткие сведения о состоянии Cage; основные первоначальные журналы, содержащие риски с удостоверениями, не публикуются на странице."}</p>
           <div className="proxy-diagnostics" role="log">
             {logs.map((line, i) => (
               <div key={i}>{line}</div>
             ))}
           </div>
-          <label>
-            独立代理端口
-            <input
+          <label>{"Порт прокси"}<input
               type="number"
               min="1024"
               max="65535"
@@ -1199,38 +1103,31 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, initializ
                   Number(port) !== proxy.port &&
                   status.vm_running &&
                   !(await onConfirm({
-                    title: "更换代理端口并重启环境？",
-                    body: "端口变化需要重启环境，当前终端会结束。",
-                    confirm: "更换并重启",
+                    title: "Изменить порт прокси и перезапустить среду?",
+                    body: "В связи с изменением портов необходимо перезагрузить окружающую среду, и текущий терминал закончится.",
+                    confirm: "Замена и возобновление",
                   }))
                 )
                   return;
                 mutate("restart", { port: Number(port) });
               }}
             >
-              <RefreshCw size={14} />
-              应用端口并重启核心
-            </button>
+              <RefreshCw size={14} />{"Порт-приложение и перезагрузка ядра"}</button>
             <button
               disabled={busy || !proxy.running}
               onClick={() => mutate("stop")}
             >
-              <Square size={14} />
-              停止核心
-            </button>
+              <Square size={14} />{"Остановить прокси"}</button>
           </div>
-          <p className="field-help">
-            Cage 不设置系统代理或主机 TUN。本机其他代理的 TUN
-            仍可能影响核心出站，需要结合实际路由验证。
-          </p>
+          <p className="field-help">{"Cage не устанавливает системных агентов или хостинговых TUN. TUN, которые могут повлиять на сердечные выходы, все равно требуют сочетания с фактическим маршрутизатором проверки."}</p>
         </>
       )}
       {pending && (
         <p className="proxy-progress" role="status">
           <LoaderCircle size={14} className="spin" />
           {pending === "delay"
-            ? "正在检测节点延迟…"
-            : status.job?.message || "正在处理…"}
+            ? "Проверяем задержку серверов…"
+            : status.job?.message || "Я работаю над..."}
         </p>
       )}
       {error && !(tab === "nodes" && allNodes.length > 0) && (

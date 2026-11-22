@@ -1,11 +1,11 @@
 export async function copyGuestText({ request, sendCopy, valid }) {
   const before = await request({ phase: "prepare" });
-  if (!valid() || typeof before.revision !== "number" || typeof before.session !== "string") throw new Error("复制窗口已变化，请重新选择文本。");
+  if (!valid() || typeof before.revision !== "number" || typeof before.session !== "string") throw new Error("В окне копирования изменения, пожалуйста, переберите текст.");
   await sendCopy();
-  if (!valid()) throw new Error("复制窗口已变化，请重新选择文本。");
+  if (!valid()) throw new Error("В окне копирования изменения, пожалуйста, переберите текст.");
   const result = await request({ phase: "read", revision: before.revision, session: before.session });
   if (!valid() || result.session !== before.session || result.revision === before.revision || typeof result.text !== "string") {
-    throw new Error("未收到新的选中文本，请重新选择后复制。");
+    throw new Error("Не получен новый выбранный китайский текст, пожалуйста, скопируйте его после переподборки.");
   }
   return { text: result.text };
 }
@@ -34,7 +34,7 @@ export function shareClipboard({ connect, native, onStatus, setActive, interval 
       void native("clipboardSyncRelease", { files: id }).catch(() => {});
     };
   };
-  const disconnected = () => new Error("剪贴板连接已变化，请确认客机已连接后重新粘贴。");
+  const disconnected = () => new Error("Подключение к буферу обмена изменилось, подтвердите, что пассажирский самолет подключен, и переклейте его.");
   const invalidateSession = () => {
     generation++; sessionGeneration++;
     sessionController.abort(); sessionController = new AbortController();
@@ -54,7 +54,7 @@ export function shareClipboard({ connect, native, onStatus, setActive, interval 
     if (signal.aborted) abort();
     else signal.addEventListener("abort", abort, { once: true });
   });
-  const warn = () => { if (!disposed && !errorShown) { errorShown = true; onStatus("剪贴板共享暂未完成，请检查文件是否仍存在及大小限制。"); } };
+  const warn = () => { if (!disposed && !errorShown) { errorShown = true; onStatus("Обмен пластинками пока не завершен, пожалуйста, проверьте наличие файлов и ограничения размеров."); } };
   const send = (connection, content) => new Promise((resolve, reject) => {
     const id = ++serial;
     const timeout = setTimeout(() => { acknowledgements.delete(id); reject(new Error("Clipboard acknowledgement timed out")); }, 8000);
@@ -142,7 +142,7 @@ export function shareClipboard({ connect, native, onStatus, setActive, interval 
       revision = result.revision;
       acknowledgedRevision = result.revision;
       lastPayload = JSON.stringify(content);
-      onStatus(content.files ? "文件已复制到本机，可在本机粘贴" : "已复制到本机");
+      onStatus(content.files ? "Документы были скопированы на устройстве и могут быть напечатаны на устройстве" : "Копировано на автомате");
     }).catch(() => {
       if (session === sessionGeneration) warn();
     }).finally(releaseFiles);
@@ -178,7 +178,7 @@ export function shareClipboard({ connect, native, onStatus, setActive, interval 
       const sequence = generation;
       const current = await waitForSession(native("clipboardRevision"), signal);
       requireSession(signal);
-      if (typeof current !== "number") throw new Error("无法确认当前剪贴板版本，请重新粘贴。");
+      if (typeof current !== "number") throw new Error("Не удалось подтвердить текущую версию пластинки, пожалуйста, переклейте.");
       if (current === acknowledgedRevision && sequence === generation && pendingWrites === writes) return;
     }
   }, dispose() {

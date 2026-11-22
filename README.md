@@ -2,15 +2,23 @@
 
 **Код внутри. Сеть под контролем.**
 
-Локальная среда для Claude Code на macOS и Windows: Linux внутри Docker Desktop, подключение своего VPN и сетевой kill switch внутри среды. На компьютере не меняются системные маршруты, DNS, файрвол и настройки обычного Claude.
+LOCKLANE запускает Claude Code в отдельной среде и проверяет, через какой адрес она выходит в интернет. Рядом с контейнерной версией появилась русская сборка **Cage**. В ней Claude Code работает в отдельной виртуальной машине со своим терминалом, браузером и подключением. Если проверки связи с прокси или выходного IP не проходят, Cage закрывает этой среде доступ в интернет.
 
 > **0.1 beta.** Это устанавливаемая первая версия с открытым кодом. Проверки и границы перечислены ниже; универсальная совместимость и отсутствие любых утечек не обещаются.
 
 ![Панель LOCKLANE](docs/interface.png)
 
-[Скачать сборку для Mac или Windows](https://github.com/leoaic0nt3nt/locklane/releases/tag/v0.1.0-beta.1) · [Открыть PDF-гайд](https://github.com/leoaic0nt3nt/locklane/releases/download/v0.1.0-beta.1/LOCKLANE-Guide-RU.pdf)
+[Скачать контейнерную beta](https://github.com/leoaic0nt3nt/locklane/releases/tag/v0.1.0-beta.1) · [PDF-гайд по контейнерной версии](https://github.com/leoaic0nt3nt/locklane/releases/download/v0.1.0-beta.1/LOCKLANE-Guide-RU.pdf)
 
-## Быстрый старт
+## Cage с виртуальной машиной
+
+1. Собери модуль по [инструкции](docs/CAGE.md) и положи его рядом с LOCKLANE.
+2. Нажми **Открыть Cage**. Выбери гостевую систему и папку для данных, добавь подписку или параметры прокси и примени нужный сервер.
+3. Дождись сетевых проверок. Затем открой свой проект и запусти Claude Code в терминале Cage. Для постоянного адреса выбери **Статический IP** в правилах выхода и закрепи проверенный IPv4.
+
+Cage использует оригинальный движок [Claude Cage v0.1.8](https://github.com/Lee-xeo/Claude-Cage/tree/v0.1.8). Он ведёт собственные настройки, проекты и авторизацию. Требования по ОС, источники VPN и режимы проверки описаны в [гайде Cage](docs/CAGE.md).
+
+## Быстрый старт контейнерной версии
 
 1. Установи [Docker Desktop](https://docs.docker.com/desktop/) и запусти Linux containers. На Windows нужен поддерживаемый Docker Desktop вариант WSL 2/Hyper-V; смотри [официальные требования](https://docs.docker.com/desktop/setup/install/windows-install/). На Mac выбери Apple silicon или Intel. У Docker Desktop есть собственные [условия лицензирования](https://docs.docker.com/subscription/desktop-license/).
 2. Скачай ZIP под свою систему и архитектуру из Releases. Распакуй. На Mac открой `LOCKLANE.app`; на Windows — `LOCKLANE.exe`. Установщики `Install.command` / `Install.ps1` только копируют приложение в пользовательскую папку и добавляют доступ к нему, без системного автозапуска. Запуск из распакованного архива тоже подходит.
@@ -69,7 +77,7 @@ IPv6 в beta закрыт полностью. Приватные сети, metad
 
 Собрать: Go 1.27.4, затем `go build .`. Пакеты: `python3 scripts/package.py`. Приложение не требует Go/Python на хосте получателя; Docker обязателен. `LOCKLANE_HOME` и `LOCKLANE_DOCKER_CONTEXT` предназначены для изолированного dev/CI; production автоматически ищет локальный Docker Desktop в `desktop-linux` / `default` и отказывает удалённым endpoints.
 
-Команды: `locklane doctor`, `locklane run`, `locklane run --version`, `locklane stop`, `locklane version`. Для macOS CLI находится в `LOCKLANE.app/Contents/MacOS/LOCKLANE`.
+Команды контейнерной версии: `locklane doctor`, `locklane run`, `locklane run --version`, `locklane stop`. Команда `locklane cage` открывает Cage. Для macOS CLI находится в `LOCKLANE.app/Contents/MacOS/LOCKLANE`.
 
 ## Данные и удаление
 

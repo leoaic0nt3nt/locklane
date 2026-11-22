@@ -103,6 +103,24 @@ func TestAPITokenAndOriginRequired(t *testing.T) {
 		}
 	}
 }
+
+func TestCageLaunchRequiresLocalAuthorization(t *testing.T) {
+	a := &App{token: "test-token", origin: "http://127.0.0.1:12345"}
+	handler := a.routes()
+	for _, origin := range []string{"", "https://other.example"} {
+		req := httptest.NewRequest("POST", a.origin+"/api/cage/open", nil)
+		if origin != "" {
+			req.Header.Set("X-Locklane-Token", a.token)
+			req.Header.Set("Origin", origin)
+		}
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		if res.Code != http.StatusForbidden {
+			t.Fatalf("unauthorized Cage launch returned %d", res.Code)
+		}
+	}
+}
+
 func TestSecretNotStoredInConfig(t *testing.T) {
 	t.Setenv("LOCKLANE_HOME", t.TempDir())
 	secret := "TEST-PRIVATE-KEY"

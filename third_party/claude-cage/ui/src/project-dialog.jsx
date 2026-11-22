@@ -119,7 +119,7 @@ export function ProjectDialog({
         appendFolder(selected);
       }
     } catch {
-      setError("未能选择文件夹，请直接填写路径。");
+      setError("Не удалось выбрать папку, пожалуйста, заполните прямой путь.");
     } finally {
       setBrowsing(false);
     }
@@ -169,18 +169,16 @@ export function ProjectDialog({
   }} />;
   return (
     <Modal
-      title={adding ? editing ? "编辑项目" : "创建项目" : activate ? "打开项目" : "选择工作项目"}
+      title={adding ? editing ? "Редакционные проекты" : "Создание проектов" : activate ? "Открыть проект" : "Выбор работ"}
       onClose={busy ? undefined : onClose}
       footer={
         <>
           <span className="save-note">
             {busy
-              ? submitting ? removeTarget ? "正在移除项目…" : "正在连接项目…" : status.job?.message
-              : adding ? editing ? "会话历史保留" : "首个文件夹为默认目录" : "使用已授权的 Cage 项目"}
+              ? submitting ? removeTarget ? "Планы сняты..." : "Включаем проект..." : status.job?.message
+              : adding ? editing ? "История встречи сохранена" : "Первый папка - это по умолчанию каталог" : "Использование лицензированных проектов Cage"}
           </span>
-          <button disabled={busy} onClick={onClose}>
-            取消
-          </button>
+          <button disabled={busy} onClick={onClose}>{"Отмена"}</button>
           <button
             className="primary"
             form="open-project"
@@ -192,7 +190,7 @@ export function ProjectDialog({
             ) : (
               <FolderOpen size={15} />
             )}
-            {adding ? editing ? "保存项目" : "创建项目" : activate ? "打开项目" : "使用此项目"}
+            {adding ? editing ? "Сохранение проектов" : "Создание проектов" : activate ? "Открыть проект" : "Используйте этот проект"}
           </button>
         </>
       }
@@ -202,21 +200,20 @@ export function ProjectDialog({
         className="modal-body project-form"
         onSubmit={open}
       >
-        <p>{adding ? "为项目命名，并添加需要一起使用的文件夹。" : activate ? "选择要打开的项目，或添加新项目。" : "从 Cage 项目列表选择工作目录。新项目由 Cage 授权并共享。"}</p>
+        <p>{adding ? "Название проекта и добавление файлов, которые необходимо использовать вместе." : activate ? "Выберите проект, который вы хотите открыть, или добавьте новый проект." : "Выберите рабочий список из списка проектов Cage. Новые проекты лицензированы и распространяются Cage."}</p>
         {canShare && <>
           <button type="button" className="quiet-button project-picker-add" onClick={() => { setSharing(!sharing); setWriteAccess(false); }} disabled={busy} aria-expanded={sharing}>
-            <FolderOpen size={16} />共享本机项目…
-          </button>
+            <FolderOpen size={16} />{"Поделиться своим проектом..."}</button>
           {sharing && <fieldset className="project-picker-list project-permissions" disabled={busy}>
-            <legend>共享给{context.name || "当前云端 Cage"}</legend>
-            <p className="field-help">云端按需读取项目。凭据、Git 元数据和链接受限。断开连接后共享结束。</p>
-            <label><input type="checkbox" checked={writeAccess} onChange={(e) => setWriteAccess(e.target.checked)} />允许云端修改和删除本机项目文件</label>
-            <button type="button" onClick={share}>选择本机文件夹…</button>
+            <legend>{"Поделиться"}{context.name || "Современный облачный Cage"}</legend>
+            <p className="field-help">{"Облачные программы читают проекты по запросу. Документы, Git, элементы данных и цепочки."}</p>
+            <label><input type="checkbox" checked={writeAccess} onChange={(e) => setWriteAccess(e.target.checked)} />{"Позвольте облаку изменять и удалять файлы проектов на сети"}</label>
+            <button type="button" onClick={share}>{"Выберите домашнюю папку..."}</button>
           </fieldset>}
         </>}
         {!sharing && !adding && <>
           <fieldset className="project-picker-list" disabled={busy || Boolean(removeTarget)}>
-            <legend>项目</legend>
+            <legend>{"Проекты"}</legend>
             {projectList.map((project) => <div className={`project-picker-row ${path === project ? "selected" : ""}`} key={project}>
               <label className="project-picker-item">
                 <input type="radio" name="project" value={project} checked={path === project} onChange={() => { setPath(project); setError(""); }} />
@@ -224,37 +221,37 @@ export function ProjectDialog({
                 <span>
                   <strong>{displayName(project)}</strong>
                   <small>{shares.find((s) => s.guest_path === project)?.path || groups.find(g => g.workspace === project)?.folders.join(" · ") || project}</small>
-                  {status.project_errors?.some((item) => (groups.find(group => group.workspace === project)?.folders || [project]).includes(item.path)) && <small>需要重新连接，选择后重试</small>}
+                  {status.project_errors?.some((item) => (groups.find(group => group.workspace === project)?.folders || [project]).includes(item.path)) && <small>{"Необходимо пересоединиться, выбрать последующие испытания"}</small>}
                 </span>
               </label>
               {path === project && !selectedShare && !removeTarget && <div className="project-picker-actions">
-                {selectedGroup && <button type="button" className="icon-button" aria-label="编辑名称与文件夹…" disabled={busy || !status.ready} onClick={edit}><PencilLine size={16} aria-hidden="true" /></button>}
-                {activate && <button type="button" className="icon-button project-picker-remove" aria-label="从 Cage 移除此项目" disabled={busy} onClick={() => { setRemoveTarget(path); setError(""); setRecovery(""); }}><FolderMinus size={16} aria-hidden="true" /></button>}
+                {selectedGroup && <button type="button" className="icon-button" aria-label={"Название редактирования и папки..."} disabled={busy || !status.ready} onClick={edit}><PencilLine size={16} aria-hidden="true" /></button>}
+                {activate && <button type="button" className="icon-button project-picker-remove" aria-label={"Снять проект из Cage"} disabled={busy} onClick={() => { setRemoveTarget(path); setError(""); setRecovery(""); }}><FolderMinus size={16} aria-hidden="true" /></button>}
               </div>}
             </div>)}
           </fieldset>
-          {selectedShare && <button type="button" disabled={submitting} onClick={() => revoke(selectedShare)}>停止共享本机项目（{selectedShare.readonly ? "只读" : "读写"}）</button>}
-          {removeTarget && <section className="project-picker-list" aria-label="确认移除项目">
-            <p>移除“{displayName(removeTarget)}”将解除所有绑定文件夹的共享。原文件和会话历史保留，重新添加相同目录后可继续使用历史。</p>
-            <p className="field-help">请先保存文件，并关闭此项目的终端、运行中会话和编辑器。移除当前项目后选中剩余项目；移除最后一个项目后，可重新添加文件夹。</p>
-            <button type="button" disabled={busy} onClick={() => { setRemoveTarget(""); setError(""); }}>取消移除</button>
-            <button type="button" disabled={busy} onClick={remove}>确认移除项目</button>
+          {selectedShare && <button type="button" disabled={submitting} onClick={() => revoke(selectedShare)}>{"Прекратите делиться собственными проектами"}{selectedShare.readonly ? "Просто читайте." : "Читать и писать"}）</button>}
+          {removeTarget && <section className="project-picker-list" aria-label={"Подтверждение снятия проектов"}>
+            <p>{"Удаление цинка"}{displayName(removeTarget)}{"Сноска отменяет использование всех связанных папок. Оригинальные файлы и история сеансов сохраняются, и после того, как они будут добавлены в один и тот же каталог, можно продолжить использовать историю."}</p>
+            <p className="field-help">{"Сначала сохраняйте файл и закрывайте терминал проекта, текущие сеансы и редакторы. После удаления текущего проекта выберите оставшиеся проекты; после удаления последнего проекта можно снова добавить папку файлов."}</p>
+            <button type="button" disabled={busy} onClick={() => { setRemoveTarget(""); setError(""); }}>{"Отмена отмена"}</button>
+            <button type="button" disabled={busy} onClick={remove}>{"Подтверждение снятия проектов"}</button>
           </section>}
-          <button type="button" className="quiet-button project-picker-add" onClick={add} disabled={busy || Boolean(removeTarget) || !status.ready}><Plus size={16} />{remote ? "添加云端项目…" : "添加本机项目…"}</button>
+          <button type="button" className="quiet-button project-picker-add" onClick={add} disabled={busy || Boolean(removeTarget) || !status.ready}><Plus size={16} />{remote ? "Добавить облачные проекты..." : "Добавить собственный проект..."}</button>
         </>}
         {!sharing && adding && <>
-          {projects.length > 0 && <button type="button" className="quiet-button project-picker-add" disabled={busy} onClick={() => { setAdding(false); setEditing(""); setFolders([]); setPending(null); setPath(groups.find(group => group.folders.includes(status.workspace))?.workspace || projects[0]); setError(""); }}>返回已有项目</button>}
-          <label htmlFor="project-name">项目名称</label>
-          <input id="project-name" autoFocus value={name} maxLength={100} onChange={event => setName(event.target.value)} placeholder="例如：课程系统" disabled={busy} />
-          <label>源文件夹</label>
-          {folders.length > 0 && <ul className="project-folder-list" aria-label="已绑定文件夹">
+          {projects.length > 0 && <button type="button" className="quiet-button project-picker-add" disabled={busy} onClick={() => { setAdding(false); setEditing(""); setFolders([]); setPending(null); setPath(groups.find(group => group.folders.includes(status.workspace))?.workspace || projects[0]); setError(""); }}>{"Возвращение к уже существующим проектам"}</button>}
+          <label htmlFor="project-name">{"Наименование проекта"}</label>
+          <input id="project-name" autoFocus value={name} maxLength={100} onChange={event => setName(event.target.value)} placeholder={"Например, учебная система."} disabled={busy} />
+          <label>{"Источник файлов"}</label>
+          {folders.length > 0 && <ul className="project-folder-list" aria-label={"Завязанные папки"}>
             {folders.map((folder, index) => <li key={folder}>
               <FolderOpen size={16} aria-hidden="true" /><span><strong>{projectName(folder)}</strong><small>{folder}</small></span>
-              {index === 0 && <small className="project-folder-default">默认</small>}
-              <button type="button" disabled={busy || folder === editing} aria-label={`移除文件夹 ${projectName(folder)}`} title={folder === editing ? "默认文件夹用于关联会话历史，需保留" : "解除文件夹绑定"} onClick={() => setFolders(previous => previous.filter(value => value !== folder))}>移除</button>
+              {index === 0 && <small className="project-folder-default">{"По умолчанию"}</small>}
+              <button type="button" disabled={busy || folder === editing} aria-label={`Удаление папок ${projectName(folder)}`} title={folder === editing ? "Дефолтные папки для соединения истории сеансов должны храниться" : "Развязать папки"} onClick={() => setFolders(previous => previous.filter(value => value !== folder))}>{"Удаление"}</button>
             </li>)}
           </ul>}
-          <label htmlFor="project-path">添加文件夹</label>
+          <label htmlFor="project-path">{"Добавить папки"}</label>
           <div className="folder-input">
           <input
             id="project-path"
@@ -263,34 +260,34 @@ export function ProjectDialog({
               setPath(event.target.value);
               setError("");
             }}
-            placeholder={remote ? "/home/cage/Projects/my-project" : isWindows ? "C:/Users/你的名字/Projects/my-project" : isMac ? "/Users/你的名字/Projects/my-project" : "/home/你的名字/Projects/my-project"}
+            placeholder={remote ? "/home/cage/Projects/my-project" : isWindows ? "C:/Users/Your name/Projects/my-project" : isMac ? "/Users/Your name/Projects/my-project" : "/home/Твоё имя/Projects/my-project"}
             disabled={busy}
             spellCheck="false"
             autoComplete="off"
           />
-          {path.trim() && <button type="button" disabled={busy} onClick={() => appendFolder(path)}>添加</button>}
+          {path.trim() && <button type="button" disabled={busy} onClick={() => appendFolder(path)}>{"Добавить"}</button>}
           {(remote || nativeAvailable()) && (
             <button type="button" onClick={choose} disabled={busy || browsing}>
-              {browsing ? "正在读取…" : remote ? "浏览云端文件夹…" : "选择文件夹…"}
+              {browsing ? "Я читаю..." : remote ? "Просмотреть облачные папки..." : "Выберите папку..."}
             </button>
           )}
           </div>
-          {remote && directories && <section className="remote-directory-picker" aria-label="云端文件夹">
-            <div className="remote-directory-heading"><strong>{directories.path}</strong><button type="button" disabled={browsing} onClick={() => setDirectories(null)}>收起</button></div>
+          {remote && directories && <section className="remote-directory-picker" aria-label={"Облачные папки"}>
+            <div className="remote-directory-heading"><strong>{directories.path}</strong><button type="button" disabled={browsing} onClick={() => setDirectories(null)}>{"Восстановить"}</button></div>
             <div className="remote-directory-list">
-              {directories.parent && <button type="button" disabled={browsing} onClick={() => browse(directories.parent)}>返回上级文件夹</button>}
+              {directories.parent && <button type="button" disabled={browsing} onClick={() => browse(directories.parent)}>{"Возвращение в более высокую папку"}</button>}
               {directories.directories?.map((directory) => <button type="button" key={directory.path} disabled={browsing} onClick={() => browse(directory.path)}><FolderOpen size={16} />{directory.name}</button>)}
-              {directories.directories?.length === 0 && <p className="field-help">这个目录下没有可浏览的文件夹。</p>}
+              {directories.directories?.length === 0 && <p className="field-help">{"В этом каталоге нет просматриваемых папок."}</p>}
             </div>
-            <button type="button" disabled={browsing || !directories.selectable} onClick={() => { appendFolder(directories.path); setDirectories(null); }}>选择此云端文件夹</button>
+            <button type="button" disabled={browsing || !directories.selectable} onClick={() => { appendFolder(directories.path); setDirectories(null); }}>{"Выберите этот облачный папка"}</button>
           </section>}
         </>}
-        {adding && <p className="field-help">Claude 从默认文件夹启动，并可读写其余绑定文件夹。修改绑定后，新建或重新打开会话生效。{editing && "默认文件夹用于关联会话历史，需保留。解绑前请关闭项目的终端、运行中会话和编辑器。"}</p>}
+        {adding && <p className="field-help">{"Клод запускается из дефолтного папки и может читать и писать остальные файлы. После изменения в пакете, заданные в строй или возобновленные сеансы вступают в силу."}{editing && "Дефолтные папки для использования в истории сеансов, связанных с ними, должны быть сохранены."}</p>}
         <p className="field-help project-picker-note">
-          <span>{remote ? "云端项目保存在服务器上。" : "绑定文件夹中的改动会直接写入本机。"}</span>
-          <span>所有项目共用 Cage 环境，已有终端和网页会保持运行。</span>
+          <span>{remote ? "Облачные проекты хранятся на серверах." : "Изменения в связанных папках будут записываться непосредственно в устройство."}</span>
+          <span>{"Все проекты используют общую среду Cage, имеют терминалы и веб-страницы, которые будут работать."}</span>
         </p>
-        {!status.ready && <p className="field-help">环境就绪后可添加或打开项目。已有项目仍可从列表移除。</p>}
+        {!status.ready && <p className="field-help">{"Добавить или открыть проекты после того, как окружающая среда будет готова."}</p>}
         {error && (
           <div className="error-message" role="alert">
             <SafetyMessage message={error} />

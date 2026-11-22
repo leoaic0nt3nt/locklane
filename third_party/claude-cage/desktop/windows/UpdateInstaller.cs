@@ -11,15 +11,15 @@ internal static class UpdateInstaller
     public static void VerifyArchive(string path, string hash, string version, string publisher)
     {
         UpdatePolicy.DownloadPath(path, AppUpdater.Root); UpdatePolicy.PlainPath(path);
-        if (new FileInfo(path).Length is <= 0 or > (2L << 30)) throw new IOException("安装包大小无效");
+        if (new FileInfo(path).Length is <= 0 or > (2L << 30)) throw new IOException("Размер упаковки недействительный");
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         var actual = Convert.ToHexString(SHA256.HashData(stream));
         if (hash.Length != 64 || !string.Equals(actual, hash, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("安装包下载后发生变化，请重新下载");
+            throw new IOException("Изменения произошли после загрузки инсталляционного пакета, пожалуйста, перезагрузите");
         Authenticode.SamePublisher(path, publisher);
         var metadata = FileVersionInfo.GetVersionInfo(path);
         if (metadata.ProductName != "Cage" || metadata.ProductVersion != version)
-            throw new IOException("安装包产品身份或版本不匹配");
+            throw new IOException("Несовместимость идентификации или версии установленного пакета");
     }
 
     public static async Task<int> Run(string? installerDiagnostics = null)
@@ -35,23 +35,23 @@ internal static class UpdateInstaller
             using var inputTimeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
             var line = await Console.In.ReadLineAsync(inputTimeout.Token);
             if (line == null || line.Length > 16384) return 1;
-            plan = JsonSerializer.Deserialize<InstallPlan>(line) ?? throw new IOException("安装计划无效");
+            plan = JsonSerializer.Deserialize<InstallPlan>(line) ?? throw new IOException("План установки не действует");
             if (!Guid.TryParse(plan.Confirmation, out _) || !Path.IsPathFullyQualified(plan.Target) || plan.Target.Contains('"') ||
                 plan.Target.TrimEnd(Path.DirectorySeparatorChar) != plan.Target ||
                 string.Equals(Path.GetPathRoot(plan.Target), plan.Target, StringComparison.OrdinalIgnoreCase))
-                throw new IOException("安装目标无效");
+                throw new IOException("Цель установки неэффективна");
             UpdatePolicy.PlainPath(plan.Target); UpdatePolicy.PlainPath(AppUpdater.Root);
             // Also release an inherited install-directory lock when this helper
             // is invoked by a launcher that did not choose a safe directory.
             Directory.SetCurrentDirectory(AppUpdater.Root);
             if (File.ReadAllText(Path.Combine(plan.Target, "Cage.install-id")).Trim() != "io.github.lee-xeo.claude-cage")
-                throw new IOException("请先使用 Cage 安装程序安装应用，再自动更新");
+                throw new IOException("Используйте Cage Installer, чтобы установить приложение, которое будет обновляться автоматически.");
             var original = Path.Combine(plan.Target, "Cage.exe");
             var ownPublisher = Authenticode.Publisher(Environment.ProcessPath!);
-            if (plan.Publisher != ownPublisher) throw new IOException("安装计划发布者不匹配");
+            if (plan.Publisher != ownPublisher) throw new IOException("Несовместимость издателей планов установки");
             Authenticode.SamePublisher(original, ownPublisher);
             if (!UpdatePolicy.IsNewer(plan.Version, FileVersionInfo.GetVersionInfo(original).ProductVersion ?? ""))
-                throw new IOException("更新版本必须高于当前安装版本");
+                throw new IOException("Обновленная версия должна быть выше текущей установленной");
             VerifyArchive(plan.Archive, plan.Digest, plan.Version, ownPublisher);
             // Hold the verified file open without write/delete sharing until the
             // installer exits. Another process cannot swap it after verification.
@@ -60,9 +60,9 @@ internal static class UpdateInstaller
             using var parent = Process.GetProcessById(plan.ParentPid);
             if (parent.StartTime.ToUniversalTime().Ticks != plan.ParentStartTicks ||
                 !string.Equals(parent.MainModule?.FileName, original, StringComparison.OrdinalIgnoreCase))
-                throw new IOException("更新请求进程身份不匹配");
+                throw new IOException("Процесс обновления запроса не соответствует");
             backup = Path.Combine(AppUpdater.Root, "previous-" + plan.Confirmation);
-            if (Directory.Exists(backup)) throw new IOException("更新备份目录已存在");
+            if (Directory.Exists(backup)) throw new IOException("Обновленный резервный каталог уже есть");
             // Preparation is reversible and completes before the controller stops.
             CopyTree(plan.Target, backup);
             Authenticode.SamePublisher(UpdateRecovery.BackendPath(backup), ownPublisher);
@@ -78,7 +78,7 @@ internal static class UpdateInstaller
                 UseShellExecute = false, CreateNoWindow = true,
                 Arguments = "/S /UPDATE " + diagnosticOption + "/D=" + plan.Target,
                 WorkingDirectory = Path.GetDirectoryName(plan.Archive),
-            }) ?? throw new IOException("无法启动 Windows 安装器"))
+            }) ?? throw new IOException("Не удалось запустить установку Windows"))
             {
                 installerStarted = true;
                 try { await installer.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(10)); }
@@ -88,12 +88,12 @@ internal static class UpdateInstaller
             EnsureInstallationComplete(plan.Target);
             Authenticode.SamePublisher(original, ownPublisher);
             if (FileVersionInfo.GetVersionInfo(original).ProductVersion != plan.Version)
-                throw new IOException("安装后版本不匹配");
+                throw new IOException("Несовместимость после установки");
             var marker = Path.Combine(AppUpdater.Root, "launch-" + plan.Confirmation + ".json");
             if (File.Exists(marker)) File.Delete(marker);
             var launch = new ProcessStartInfo(original) { UseShellExecute = false, WorkingDirectory = plan.Target };
             launch.Environment["CAGE_UPDATE_CONFIRMATION"] = plan.Confirmation;
-            launched = Process.Start(launch) ?? throw new IOException("新版 Cage 无法启动");
+            launched = Process.Start(launch) ?? throw new IOException("Новая версия Cage не запускается");
             var deadline = DateTime.UtcNow.AddSeconds(120);
             var ready = false;
             while (DateTime.UtcNow < deadline && !launched.HasExited)
@@ -111,9 +111,9 @@ internal static class UpdateInstaller
                 }
                 await Task.Delay(500);
             }
-            if (!ready) throw new IOException("新版工作台未能完成启动确认");
+            if (!ready) throw new IOException("Новый рабочий стол не завершил подтверждение запуска");
             succeeded = true;
-            Result(true, "Cage 已更新至 " + plan.Version);
+            Result(true, "Cage обновлен на " + plan.Version);
             // The currently executing helper cannot delete itself on Windows.
             // Keep this small signed file; the next successful update may remove it.
             return 0;
@@ -130,17 +130,17 @@ internal static class UpdateInstaller
                     // NSIS and this helper both require a newly created named
                     // object and retain its handle for the entire transaction.
                     using var installationLock = new Mutex(false, "Global\\Cage.Installation", out var ownsInstallation);
-                    if (!ownsInstallation) throw new IOException("另一个安装或卸载正在进行，已保留更新备份，请等待完成后恢复。");
+                    if (!ownsInstallation) throw new IOException("Другая установка или демонтаж в процессе, обновленная резервная копия сохранена, подождите, когда она будет восстановлена.");
                     EnsureInstallationComplete(plan.Target);
                     if (UpdateRecovery.OriginalIntact(plan.Target, backup))
                     {
                         Authenticode.SamePublisher(Path.Combine(plan.Target, "Cage.exe"), plan.Publisher);
-                        Result(false, "更新未完成，原应用已保留：" + detail);
+                        Result(false, "Не завершены обновления, но первоначальные приложения сохранились:" + detail);
                         Process.Start(new ProcessStartInfo(Path.Combine(plan.Target, "Cage.exe")) { UseShellExecute = false, WorkingDirectory = plan.Target });
                         UpdateRecovery.CleanupDirectory(backup); backup = null;
                         return 1;
                     }
-                    if (!installerStarted) throw new IOException("原应用在安装前发生变化，备份已保留，请核对安装目录后重试。");
+                    if (!installerStarted) throw new IOException("Изменения произошли в первоначальном приложении до установки, резервные копии сохранились, проверьте каталог установки и попробуйте повторно после установки.");
                     // Stop the exact new controller through its lifecycle API before
                     // restoring files. Never kill other Cage instances by name.
                     Authenticode.SamePublisher(UpdateRecovery.BackendPath(backup), plan.Publisher);
@@ -169,21 +169,21 @@ internal static class UpdateInstaller
                     await PreserveFiles("cleanup", failed, plan.Target, receipt);
                     EnsureInstallationComplete(plan.Target);
                     UpdateRecovery.CleanupDirectory(backup); backup = null;
-                    Result(false, "更新未完成，已恢复原应用：" + detail);
+                    Result(false, "Не завершены обновления, восстановлено первоначальное приложение:" + detail);
                     Process.Start(new ProcessStartInfo(Path.Combine(plan.Target, "Cage.exe")) { UseShellExecute = false, WorkingDirectory = plan.Target });
                     return 1;
                 }
                 catch (Exception recovery)
                 {
                     recoveryIncomplete = true;
-                    detail += "。自动恢复未完成。" + recovery.Message;
+                    detail += "Одно из самых популярных и популярных фильмов в мире." + recovery.Message;
                     if (File.Exists(plan.Target + ".cage-installation.json"))
-                        detail += "。恢复目录记录在 " + plan.Target + ".cage-installation.json";
-                    if (backup != null) detail += "。程序备份保留在 " + backup;
+                        detail += "• Восстановление каталогов " + plan.Target + ".cage-installation.json";
+                    if (backup != null) detail += "• Резервная запись программы хранится в " + backup;
                 }
             }
-            Result(false, "更新未完成：" + detail);
-            if (recoveryIncomplete && OperatingSystem.IsWindows()) MessageBoxW(IntPtr.Zero, detail, "Cage 更新需要恢复", 0x00010010);
+            Result(false, "Не завершены обновления:" + detail);
+            if (recoveryIncomplete && OperatingSystem.IsWindows()) MessageBoxW(IntPtr.Zero, detail, "Cage Update требует восстановления", 0x00010010);
             return 1;
         }
         finally
@@ -210,14 +210,14 @@ internal static class UpdateInstaller
     {
         var receipt = target + ".cage-installation.json";
         if (!File.Exists(receipt) && Directory.Exists(target)) return;
-        var message = "安装目录或个人文件仍需恢复，已停止自动启动。请保留并检查 " + receipt;
+        var message = "Инсталляционный каталог или личные файлы все еще требуют восстановления, а автоматическое запуска прекращено. " + receipt;
         if (File.Exists(receipt) && new FileInfo(receipt).Length <= 16 * 1024 * 1024)
         {
             try
             {
                 using var document = JsonDocument.Parse(File.ReadAllText(receipt));
                 foreach (var name in new[] { "stagePath", "backupPath" })
-                    if (document.RootElement.Text(name) is { Length: > 0 } path) message += "。保留目录 " + path;
+                    if (document.RootElement.Text(name) is { Length: > 0 } path) message += "Сохранить каталог " + path;
             }
             catch (Exception error) when (error is IOException or JsonException or InvalidOperationException) { }
         }
@@ -232,10 +232,10 @@ internal static class UpdateInstaller
         try
         {
             await using (var resource = typeof(UpdateInstaller).Assembly.GetManifestResourceStream("Cage.InstallationFiles.ps1")
-                ?? throw new IOException("缺少安装文件保留组件"))
+                ?? throw new IOException("Отсутствие файлов установки, сохранение компонентов"))
             await using (var output = File.Create(script)) { await resource.CopyToAsync(output); }
             await using (var resource = typeof(UpdateInstaller).Assembly.GetManifestResourceStream("Cage.VerifiedFileDeletion.cs")
-                ?? throw new IOException("缺少安装文件校验组件"))
+                ?? throw new IOException("Отсутствие установленных компонентов проверки файлов"))
             await using (var output = File.Create(Path.Combine(directory, "verified-file-deletion.cs"))) { await resource.CopyToAsync(output); }
             using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(10));
             var executable = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
@@ -243,14 +243,14 @@ internal static class UpdateInstaller
                 "-Operation", operation, "-Source", source, "-Target", target, "-Receipt", receipt, "-LegacyTarget", "-KeepInPlace", "CageData" };
             if (backupPath != null) { arguments.Add("-Backup"); arguments.Add(backupPath); }
             using var process = new Process { StartInfo = Backend.StartInfo(executable, arguments.ToArray()) };
-            if (!process.Start()) throw new IOException("无法启动安装文件保留组件");
+            if (!process.Start()) throw new IOException("Не удалось запустить файл установки");
             using var abort = deadline.Token.Register(() => { try { if (!process.HasExited) process.Kill(); } catch (InvalidOperationException) { } });
             var outputText = Backend.ReadLimited(process.StandardOutput, 65536, deadline.Token);
             var errorText = Backend.ReadLimited(process.StandardError, 65536, deadline.Token);
             await process.WaitForExitAsync(deadline.Token);
             await outputText;
             var error = await errorText;
-            if (process.ExitCode != 0) throw new IOException("安装文件保留未完成：" + error.Trim());
+            if (process.ExitCode != 0) throw new IOException("Документы установки остаются незавершенными:" + error.Trim());
         }
         finally
         {
@@ -264,7 +264,7 @@ internal static class UpdateInstaller
         target = Path.GetFullPath(target).TrimEnd(Path.DirectorySeparatorChar);
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (string.Equals(source, target, comparison) || target.StartsWith(source + Path.DirectorySeparatorChar, comparison))
-            throw new InvalidDataException("更新备份目录位于程序目录内，无法安全备份。请使用完整安装包手动更新。");
+            throw new InvalidDataException("Зарегистрированные файлы не могут быть сохранены в каталоге программ.");
         UpdatePolicy.PlainPath(source); UpdatePolicy.PlainPath(target); Directory.CreateDirectory(target);
         HashSet<string>? owned = null;
         var manifest = Path.Combine(source, "Cage.install-files.json");
@@ -296,7 +296,7 @@ internal static class UpdateInstaller
         foreach (var entry in Directory.EnumerateFileSystemEntries(directory))
         {
             var attributes = File.GetAttributes(entry);
-            if (++count > 100000) throw new IOException("安装目录文件过多，无法安全备份");
+            if (++count > 100000) throw new IOException("Слишком много файлов в каталоге, что не позволяет сохранить резервные копии");
             // User links remain in the installed tree. NSIS and rollback move
             // them with their user subtree, preserving link identity and targets.
             if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
@@ -308,7 +308,7 @@ internal static class UpdateInstaller
             else
             {
                 size += new FileInfo(entry).Length;
-                if (size > (4L << 30)) throw new IOException("安装目录超过允许的备份大小");
+                if (size > (4L << 30)) throw new IOException("Установка каталога превышает допустимый размер резервного копирования");
                 File.Copy(entry, destination, false);
             }
         }

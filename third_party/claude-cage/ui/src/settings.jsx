@@ -38,16 +38,16 @@ import { ScreenSharingChecks } from "./macos-screen-sharing";
 import { AccountSettings } from "./account";
 import { AboutSettings } from "./about-settings";
 const sections = [
-  ["account", "账户", UserRound],
-  ["vault", "密码保险箱", KeyRound],
-  ["archived-sessions", "已归档会话", Archive],
-  ["keyboard", "通用", Settings],
-  ["appearance", "外观", Palette],
-  ["mobile", "远程连接", Smartphone],
-  ["network", "网络与代理", Globe2],
-  ["region", "时区与语言", Clock3],
-  ["project", "环境与恢复", RotateCcw],
-  ["about", "关于", Info],
+  ["account", "Аккаунт", UserRound],
+  ["vault", "Коробка с паролями", KeyRound],
+  ["archived-sessions", "Зарегистрировано заседание", Archive],
+  ["keyboard", "Общие", Settings],
+  ["appearance", "Оформление", Palette],
+  ["mobile", "Дистанционная связь", Smartphone],
+  ["network", "Сеть и агенты", Globe2],
+  ["region", "Временные зоны и языки", Clock3],
+  ["project", "Экология и восстановление", RotateCcw],
+  ["about", "Что это такое?", Info],
 ];
 export function SettingsPanel({
   current,
@@ -112,9 +112,9 @@ export function SettingsPanel({
     if (
       (!changed && !accountDirty && !proxyDirty && !resourceDirty) ||
       (await onConfirm({
-        title: "放弃尚未保存的修改？",
-        body: "当前环境不会改变。关闭后会丢弃这次表单修改。",
-        confirm: "放弃修改",
+        title: "Оставьте изменение, которое не сохранилось?",
+        body: "Современная среда не изменится. После закрытия изменения в этом формате будут удалены.",
+        confirm: "Оставьте изменения",
       }))
     )
       onClose();
@@ -159,9 +159,9 @@ export function SettingsPanel({
       environmentChanged &&
       status.vm_running &&
       !(await onConfirm({
-        title: "应用设置并重启环境？",
-        body: "请先保存编辑器中的文件。当前终端会话会结束，浏览器的页面和登录状态将保留。",
-        confirm: "保存并重启",
+        title: "Приложения для настройки и перезагрузки среды?",
+        body: "Пожалуйста, сохраните файлы в редакторе. Текущая сеанс терминала закончится, а страницы и состояние входа в браузер будут сохранены.",
+        confirm: "Сохранить и запустить",
       }))
     )
       return;
@@ -214,26 +214,24 @@ export function SettingsPanel({
     };
   }, []);
   return (
-    <section className="settings-page" aria-label="设置">
+    <section className="settings-page" aria-label={"Настройки"}>
       <aside className="settings-sidebar">
         <button
           id="settings-back"
           className="back-to-workspace"
           onClick={close}
         >
-          <ArrowLeft size={17} />
-          返回工作台
-        </button>
-        <h2>设置</h2>
-        <nav aria-label="设置分组">
+          <ArrowLeft size={17} />{"Возвращение к работе"}</button>
+        <h2>{"Настройки"}</h2>
+        <nav aria-label={"Настройка группировки"}>
           {sections.map(([id, label, Icon]) => (
             <button
               key={id}
               className={section === id ? "selected" : ""}
               aria-current={section === id ? "page" : undefined}
               onClick={async () => {
-                if (id !== section && accountDirty && !(await onConfirm({ title: "放弃尚未保存的修改？", body: "已保存的资料和密码保持不变。", confirm: "放弃修改" }))) return;
-                if (id !== section && proxyDirty && !(await onConfirm({ title: "放弃尚未应用的代理修改？", body: "当前代理仍按已应用的链路运行。离开会丢弃这次节点选择。", confirm: "放弃修改" }))) return;
+                if (id !== section && accountDirty && !(await onConfirm({ title: "Оставьте изменение, которое не сохранилось?", body: "Сохранившиеся данные и пароли остаются неизменными.", confirm: "Оставьте изменения" }))) return;
+                if (id !== section && proxyDirty && !(await onConfirm({ title: "Что делать, если вы отказываетесь от изменений, которые не были применены?", body: "Текущий агент по-прежнему работает по используемой ссылке.", confirm: "Оставьте изменения" }))) return;
                 setSection(id);
               }}
             >
@@ -252,7 +250,7 @@ export function SettingsPanel({
           {section === "account" && <AccountSettings busy={busy} onDirty={setAccountDirty} />}
           <fieldset className="settings-fields" disabled={busy && !(section === "project" && status.storage_recovery?.required)}>
             {section === "mobile" && (isRemoteClient()
-              ? <section className="section-title"><h3>连接这台电脑</h3><p>请先切换到这台电脑的本机环境，再生成或管理手机配对码。</p></section>
+              ? <section className="section-title"><h3>{"Подключить этот компьютер"}</h3><p>{"Пожалуйста, перейдите в родную среду компьютера, воспроизведите или управляйте паролем телефона."}</p></section>
               : <MobilePairSettings relay={draft.mobile_relay ?? ""} savedRelay={current.mobile_relay ?? ""} onChange={value => update("mobile_relay",value)} onConfirm={onConfirm} />)}
             {section === "network" && (
               <>
@@ -270,9 +268,7 @@ export function SettingsPanel({
                     await onSaved();
                   }}
                 />
-                <label>
-                  加密 DNS
-                  <input
+                <label>{"Зашифрованное DNS"}<input
                     value={draft.dns_url}
                     onChange={(e) => update("dns_url", e.target.value)}
                     spellCheck="false"
@@ -284,10 +280,8 @@ export function SettingsPanel({
                       <LoaderCircle size={15} className="spin" />
                     ) : (
                       <Globe2 size={15} />
-                    )}
-                    验证出口
-                  </button>
-                  <span>通过当前节点查询 IP 和位置</span>
+                    )}{"Проверка экспорта"}</button>
+                  <span>{"Спросить IP и местоположение через текущий узел"}</span>
                 </div>
                 {currentLoc && (
                   <div className={`location-result ${probe ? "fresh" : ""}`}>
@@ -305,16 +299,14 @@ export function SettingsPanel({
                           "zh-CN",
                           { hour: "2-digit", minute: "2-digit" },
                         )}{" "}
-                        {probe ? "验证通过" : "当前环境 · 最近检测"}
+                        {probe ? "Проверка принятия" : "Текущая среда - Недавние исследования"}
                       </small>
                     </div>
                     {probe && <Check size={18} />}
                   </div>
                 )}
-                <p className="footnote">
-                  代理不可用时，Cage 会停止对外联网。修改表单后需要重新验证。
-                </p>
-                <section className="network-exit-policy" aria-label="IP 变化规则">
+                <p className="footnote">{"В случае отсутствия агента, Cage прекращает связь с внешней сетью."}</p>
+                <section className="network-exit-policy" aria-label={"Правила выходного IP"}>
                   <ExitPolicyFields
                     value={draft.exit_policy}
                     onChange={(value) => update("exit_policy", value)}
@@ -329,20 +321,16 @@ export function SettingsPanel({
             {section === "region" && (
               <>
                 <div className="section-title">
-                  <h3>时区与语言</h3>
-                  <p>这些设置作用于 Cage 内的系统、CLI 和浏览器。</p>
+                  <h3>{"Временные зоны и языки"}</h3>
+                  <p>{"Эти настройки работают на системах, CLI и браузерах в Cage."}</p>
                 </div>
                 {!draft.auto_timezone && !draft.auto_language && (
-                  <p className="field-help">
-                    时区和语言将使用下方手动选择的值。所有出口仍须查询国家或地区，确认不属于中国大陆；静态 IP 和不限地区也不能跳过此检查。
-                  </p>
+                  <p className="field-help">{"Временные зоны и языки будут использовать следующие ручные выборы. Все экспорта должны быть запрошены в стране или регионе, подтверждая, что они не принадлежат к материковой части Китая; и статические IP и неограниченные регионы не могут пропустить этот контроль."}</p>
                 )}
                 <label className="toggle-row">
                   <span>
-                    <strong>跟随出口 IP 的时区</strong>
-                    <small>
-                      在启动或应用设置时重新查询，不会静默重启正在运行的任务。
-                    </small>
+                    <strong>{"Следуйте за экспортируемым IP"}</strong>
+                    <small>{"Возобновление запросов при запуске или настройке приложения, не означает, что задания, которые работают, будут перезагружаться в тупике."}</small>
                   </span>
                   <input
                     role="switch"
@@ -352,9 +340,9 @@ export function SettingsPanel({
                   />
                 </label>
                 <label>
-                  {draft.auto_timezone ? "将应用的时区" : "系统时区"}
+                  {draft.auto_timezone ? "Временные зоны" : "Система часовой зоны"}
                   <InlineSelect editable
-                    aria-label={draft.auto_timezone ? "将应用的时区" : "系统时区"}
+                    aria-label={draft.auto_timezone ? "Временные зоны" : "Система часовой зоны"}
                     value={draft.timezone}
                     disabled={draft.auto_timezone}
                     onValueChange={(next) => update("timezone", next)}
@@ -369,24 +357,20 @@ export function SettingsPanel({
                     <Clock3 size={16} />
                     <span>
                       {probe
-                        ? `出口建议时区：${probe.timezone}，保存时应用。`
-                        : "保存时经代理查询所在地；查询失败会保留原配置。"}
+                        ? `Рекомендуемая зона экспорта:${probe.timezone}Считается, что это не так.`
+                        : "Сохранить местоположение запроса через агента при сохранении; провал запроса сохранит первоначальное назначение."}
                     </span>
                     <button
                       className="text-button"
                       onClick={check}
                       disabled={busy}
-                    >
-                      现在检测
-                    </button>
+                    >{"И теперь проверяем"}</button>
                   </div>
                 )}
                 <label className="toggle-row">
                   <span>
-                    <strong>跟随出口地区的语言建议</strong>
-                    <small>
-                      启动或应用设置时更新。多语言地区使用内置默认值；没有建议时保留已选语言。
-                    </small>
+                    <strong>{"Следуйте языковым рекомендациям стран-экспортеров"}</strong>
+                    <small>{"Обновление при запуска или настройке приложения. В многоязычных регионах используются встроенные дефолты; при отсутствии рекомендаций сохранение выбранного языка."}</small>
                   </span>
                   <input
                     role="switch"
@@ -400,31 +384,27 @@ export function SettingsPanel({
                     <Globe2 size={16} />
                     <span>
                       {currentLoc?.suggested_locale
-                        ? `地区建议：${currentLoc.suggested_locale} / ${currentLoc.suggested_browser_language}`
-                        : "检测出口后获取地区建议，也可以关闭自动并手动选择。"}
+                        ? `Региональные рекомендации:${currentLoc.suggested_locale} / ${currentLoc.suggested_browser_language}`
+                        : "После проверки экспорта можно получить региональные рекомендации, а также отключить автоматический и ручной выбор."}
                     </span>
                     <button
                       className="text-button"
                       onClick={check}
                       disabled={busy}
-                    >
-                      现在检测
-                    </button>
+                    >{"И теперь проверяем"}</button>
                   </div>
                 )}
-                <label>
-                  系统语言
-                  <InlineSelect
-                    aria-label="系统语言"
+                <label>{"Системный язык"}<InlineSelect
+                    aria-label={"Системный язык"}
                     value={draft.locale}
                     disabled={draft.auto_language}
                     onValueChange={(next) => update("locale", next)}
                   >
                     {[
                       ["en_US.UTF-8", "English (United States)"],
-                      ["zh_CN.UTF-8", "简体中文"],
-                      ["zh_TW.UTF-8", "繁體中文"],
-                      ["ja_JP.UTF-8", "日本語"],
+                      ["zh_CN.UTF-8", "Китайский (упрощённый)"],
+                      ["zh_TW.UTF-8", "Китайский язык"],
+                      ["ja_JP.UTF-8", "Японский язык"],
                       ["de_DE.UTF-8", "Deutsch"],
                       ["fr_FR.UTF-8", "Français"],
                     ].map(([value, label]) => (
@@ -444,19 +424,17 @@ export function SettingsPanel({
                     )}
                   </InlineSelect>
                 </label>
-                <label>
-                  网页首选语言
-                  <InlineSelect
-                    aria-label="网页首选语言"
+                <label>{"Выбранный язык сайта"}<InlineSelect
+                    aria-label={"Выбранный язык сайта"}
                     value={draft.browser_language}
                     disabled={draft.auto_language}
                     onValueChange={(next) => update("browser_language", next)}
                   >
                     {[
                       ["en-US", "English (United States)"],
-                      ["zh-CN", "简体中文"],
-                      ["zh-TW", "繁體中文"],
-                      ["ja-JP", "日本語"],
+                      ["zh-CN", "Китайский (упрощённый)"],
+                      ["zh-TW", "Китайский язык"],
+                      ["ja-JP", "Японский язык"],
                       ["de-DE", "Deutsch"],
                       ["fr-FR", "Français"],
                     ].map(([value, label]) => (
@@ -478,34 +456,26 @@ export function SettingsPanel({
                     )}
                   </InlineSelect>
                 </label>
-                <p className="footnote">
-                  网页仍可按自己的规则选择语言。工作台界面使用中文。
-                </p>
+                <p className="footnote">{"Сайты по-прежнему могут выбирать язык по своим правилам."}</p>
               </>
             )}
             {section === "keyboard" && (
               <>
                 <div className="section-title">
-                  <h3>通用</h3>
-                  <p>管理工作台的按键习惯与日常操作。</p>
+                  <h3>{"Общие"}</h3>
+                  <p>{"Ключевые привычки и повседневная работа рабочей столы."}</p>
                 </div>
-                <label>
-                  时间显示格式
-                  <InlineSelect inline
-                    aria-label="时间显示格式"
+                <label>{"Время показывает формат"}<InlineSelect inline
+                    aria-label={"Время показывает формат"}
                     value={draft.clock_12_hour ? "12" : "24"}
                     onValueChange={(next) => update("clock_12_hour", next === "12")}
                   >
-                    <option value="24">24 小时制</option>
-                    <option value="12">12 小时制（AM/PM）</option>
+                    <option value="24">{"24-часовая система"}</option>
+                    <option value="12">{"12 часов AM/PM)"}</option>
                   </InlineSelect>
                 </label>
-                <p className="field-help">
-                  默认使用 24 小时制。保存后更新工作台底部时钟，无需重启环境；12 小时制使用 AM/PM 区分上午和下午。
-                </p>
-                <label>
-                  Claude 终端启动命令
-                  <input
+                <p className="field-help">{"По умолчанию используется 24-часовая система. После сохранения обновляется рабочий стол нижний час, без необходимости перезагрузки окружающей среды; 12-часовая система использует AM/PM между утренним и днем."}</p>
+                <label>{"Клод запускает команду терминала"}<input
                     value={draft.claude_terminal_command ?? "claude"}
                     onChange={(e) => update("claude_terminal_command", e.target.value)}
                     placeholder="claude"
@@ -514,38 +484,35 @@ export function SettingsPanel({
                     autoComplete="off"
                   />
                 </label>
-                <p className="field-help">
-                  选择“Claude 终端”后，在所选项目中运行此命令，例如 claude --continue。
-                  留空使用 claude；保存后仅影响新建的 Claude 终端，退出 Claude 后可继续使用 shell。
-                </p>
+                <p className="field-help">{"После того, как вы выбрали клауде-терминал, выполните этот приказ в выбранном проекте, например, клауде -continue. Оставьте клауде в пустоте; после сохранения, используйте только новообразованный Claude-терминал, который может использоваться только после выхода из клауда."}</p>
                 {typeof current.balanced_display === "boolean" && <label className="toggle-row">
                   <span>
-                    <strong>优先流畅</strong>
-                    <small>降低浏览器和 Claude Desktop 的清晰度，Linux 环境同时减少 Claude Desktop 的动效。下次启动环境时生效。</small>
+                    <strong>{"Приоритеты"}</strong>
+                    <small>{"Уменьшение четкости браузера и Claude Desktop, а также уменьшение динамичности Claude Desktop."}</small>
                   </span>
                   <input type="checkbox" role="switch" checked={draft.balanced_display}
                     onChange={(event) => update("balanced_display", event.target.checked)} />
                 </label>}
                 {typeof current.project_file_cache === "boolean" && linuxGuest && <label className="toggle-row">
                   <span>
-                    <strong>项目文件缓存</strong>
-                    <small>减少读取项目文件时与本机的往返。在本机上所做的改动最多 20 秒后在环境中可见，也可以在项目栏点“刷新项目文件”立即同步。下次启动环境时生效。</small>
+                    <strong>{"Кашевое хранение проектов"}</strong>
+                    <small>{"Уменьшить переход и переход к настоящему устройству при чтении файлов проекта. Изменения, внесенные на настоящей системе, могут быть видны в окружении не позднее 20 секунд, а также могут быть синхронизированы сразу после обновления папки файлов проекта в пункте назначения проекта."}</small>
                   </span>
                   <input type="checkbox" role="switch" checked={draft.project_file_cache}
                     onChange={(event) => update("project_file_cache", event.target.checked)} />
                 </label>}
-                <h4>键盘习惯</h4>
+                <h4>{"Клавиатура"}</h4>
                 <div className="choice-list">
                   {[
                     [
                       "mac",
-                      "Mac 快捷键",
-                      "使用 ⌘ 操作网页和编辑器。Linux、Windows 客机使用对应的 Ctrl 快捷键，macOS 客机保留 Command。",
+                      "Ключевые кнопки Mac",
+                      "Используя Linux, Linux, Windows и MacOS, пользователи используют соответствующую кнопку Ctrl, а пользователи поддерживают Command.",
                     ],
                     [
                       "native",
-                      "客机原生快捷键",
-                      "按客机系统的习惯使用 Control、Command 和其他组合键。",
+                      "Сочетания клавиш гостевой системы",
+                      "Использовать Control, Command и другие клавиши так, как принято в гостевой системе.",
                     ],
                   ].map(([value, title, help]) => (
                     <label
@@ -560,7 +527,7 @@ export function SettingsPanel({
                         onChange={() => {
                           if (!isRemoteClient()) { update("keyboard", value); return; }
                           try { saveClientKeyboard(value); setLocalKeyboard(value); setError(""); }
-                          catch { setError("未能保存本机键盘习惯，请检查本地存储空间。"); }
+                          catch { setError("Не удалось сохранить привычки к домашней клавиатуре, пожалуйста, проверьте местное хранилище."); }
                         }}
                       />
                       <span>
@@ -570,20 +537,18 @@ export function SettingsPanel({
                     </label>
                   ))}
                 </div>
-                <p className="field-help">
-                  终端使用 {usesControl ? "Ctrl+Shift+C / Ctrl+Shift+V" : "⌘C / ⌘V"} 复制粘贴；Ctrl+C 始终用于中断命令。
-                  {isRemoteClient() && "键盘习惯立即生效，仅保存在当前客户端，不修改云端设置。"}
+                <p className="field-help">{"Терминал использования "}{usesControl ? "Ctrl+Shift+C / Ctrl+Shift+V" : "⌘C / ⌘V"}{" Копируйте клей; Ctrl+C всегда используется для команд прерывания."}{isRemoteClient() && "Клавиатурная привычка действует немедленно, сохраняя только текущий клиент, не изменяя облачные настройки."}
                 </p>
-                <h4>工作台快捷键</h4>
+                <h4>{"Ключевые кнопки рабочего стола"}</h4>
                 <div className="shortcut-list">
                   {[
-                    ["打开项目", "⌘O"],
-                    ["新建网页", "⌘T"],
-                    ["新建终端", "⌘⇧↵"],
-                    ["地址栏", "⌘L"],
-                    ["关闭当前标签", "⌘W"],
-                    ["切换标签", "⌘1–9"],
-                    ["设置", "⌘,"],
+                    ["Открыть проект", "⌘O"],
+                    ["Создание новых страниц", "⌘T"],
+                    ["Новый терминал", "⌘⇧↵"],
+                    ["Адрес", "⌘L"],
+                    ["Закрыть текущие этикетки", "⌘W"],
+                    ["Изменение этикетки", "⌘1–9"],
+                    ["Настройки", "⌘,"],
                   ].map(([label, key]) => (
                     <div key={label}>
                       <span>{label}</span>
@@ -596,42 +561,36 @@ export function SettingsPanel({
             {section === "project" && (
               <>
                 <div className="section-title">
-                  <h3>环境与恢复</h3>
-                  <p>{isRemoteClient() ? "项目位于云端，Cage 中的改动会直接保存到云端文件。" : "本机与 Cage 中的改动会双向同步。"}</p>
+                  <h3>{"Экология и восстановление"}</h3>
+                  <p>{isRemoteClient() ? "Проекты находятся в облаке, и изменения в Cage хранятся непосредственно в облачных файлах." : "Механизм будет синхронизироваться с изменениями в Cage в двух направлениях."}</p>
                 </div>
                 {status.local_vm_storage && !isRemoteClient() && <EnvironmentStorage status={status} onConfirm={onConfirm} />}
                 <div className="setting-summary-row">
-                  <span>当前项目</span>
+                  <span>{"Текущие проекты"}</span>
                   <strong title={current.workspace}>
-                    {current.workspace || "尚未选择项目"}
+                    {current.workspace || "Не выбранные проекты"}
                   </strong>
                 </div>
                 <p className="field-help">
-                  {isRemoteClient() ? "点击侧栏“项目”标题旁的加号，可浏览并选择云端文件夹。" : "点击侧栏“项目”标题旁的加号，可选择其他本地文件夹。"}
+                  {isRemoteClient() ? "Нажмите на дополнительное имя, которое находится рядом с заголовком \"Проекты\" для просмотра и выбора облачных папок." : "Нажмите на дополнительное число рядом с заголовком \"Проект\" и выберите другие локальные папки."}
                 </p>
                 <div className="project-explanation">
                   <FolderOpen size={22} />
                   <div>
-                    <strong>所有项目共用一个 Cage 环境</strong>
-                    <p>
-                      明确打开的项目文件夹会共享到同一个环境。主机的 Claude
-                      登录、SSH 密钥和个人配置不会自动导入。浏览器下载统一保存到
-                      独立的下载暂存目录，可从下载面板查看或另存为。
-                    </p>
+                    <strong>{"Все проекты имеют общую среду в клетке."}</strong>
+                    <p>{"Дополнительно открытые файлы проектов будут разделены в одной среде. Клод-запись хозяина, SSH-ключи и персональные конфигурации не будут автоматически импортированы. Загрузки браузера сохраняются в отдельном каталоге временного загрузки, которое можно просматривать или хранить в качестве альтернативы с панели загрузки."}</p>
                   </div>
                 </div>
-                <p className="footnote">
-                  切换项目只改变新终端和文件编辑器的起始位置；已有终端、网页和登录态会保留。
-                </p>
+                <p className="footnote">{"Проекты смены изменяют только начальное местоположение нового терминала и файлового редактора; уже существующие терминалы, веб-страницы и входные режимы будут сохранены."}</p>
                 {!status.storage_recovery?.required && <EnvironmentVersions status={status} onConfirm={onConfirm} />}
                 {!status.storage_recovery?.required && <EnvironmentCache status={status} onConfirm={onConfirm} />}
-                {status.guest_system === "macos" && <section aria-label="客机系统权限">
-                  <h4>客机系统权限</h4>
-                  <p className="field-help">在受限的客机系统设置窗口中完成授权，Cage 会自动检查并重新连接项目。</p>
+                {status.guest_system === "macos" && <section aria-label={"Гостевая система"}>
+                  <h4>{"Гостевая система"}</h4>
+                  <p className="field-help">{"Окончание разрешения в окне на установки ограниченной системы пассажирских самолетов, Cage автоматически проверяет и пересоединяет проекты."}</p>
                   <div className="project-recovery-actions">
-                    <MacOSLogin maintenance="projects" label="文件共享权限" disabled={!status.ready || busy} />
-                    <MacOSLogin maintenance="screen" label="屏幕录制权限" disabled={!status.ready || busy} />
-                    <MacOSLogin maintenance="input" label="辅助功能权限" disabled={!status.ready || busy} />
+                    <MacOSLogin maintenance="projects" label={"Документальное обменное право"} disabled={!status.ready || busy} />
+                    <MacOSLogin maintenance="screen" label={"Разрешения на запись экрана"} disabled={!status.ready || busy} />
+                    <MacOSLogin maintenance="input" label={"Дополнительные функции"} disabled={!status.ready || busy} />
                   </div>
                 </section>}
                 {status.guest_system === "macos" && !isRemoteClient() && <MacOSScreenSharingSettings disabled={!status.ready || busy} onError={setError} />}
@@ -644,9 +603,9 @@ export function SettingsPanel({
                     onClick={async () => {
                       if (
                         await onConfirm({
-                          title: "恢复上一份配置？",
-                          body: "会停止当前环境并恢复上次应用前的设置。已经结束的终端进程无法恢复。",
-                          confirm: "恢复并重启",
+                          title: "Возобновить новую конфигурацию?",
+                          body: "Приостанавливается текущая среда и восстанавливается до последнего применения.",
+                          confirm: "Восстановление и возобновление",
                         })
                       ) {
                         try {
@@ -658,9 +617,7 @@ export function SettingsPanel({
                       }
                     }}
                   >
-                    <RotateCcw size={14} />
-                    恢复上一份配置
-                  </button>
+                    <RotateCcw size={14} />{"Восстановление предыдущей конфигурации"}</button>
                 )}
               </>
             )}
@@ -682,9 +639,7 @@ export function SettingsPanel({
                     setError("");
                     setSection("region");
                   }}
-                >
-                  手动设置时区和语言
-                </button>
+                >{"Ручной настройки часовых зон и языков"}</button>
               )}
             </div>
           )}
@@ -697,14 +652,14 @@ export function SettingsPanel({
                 {status.job?.running
                   ? status.job.message
                   : proxyDirty
-                    ? "代理修改待应用，请点击「应用代理」"
+                    ? "Попробуйте изменить приложение, нажмите на \"Апликационный агент\"."
                     : changed
                     ? environmentChanged && status.vm_running
-                      ? "网络和系统设置需要重启"
-                      : "有尚未保存的修改"
-                    : "没有未保存的修改"}
+                      ? "Сети и системные настройки нуждаются в перезагрузке"
+                      : "Не сохранившиеся изменения"
+                    : "Не сохранившиеся изменения"}
               </span>
-              <button onClick={close}>返回工作台</button>
+              <button onClick={close}>{"Возвращение к работе"}</button>
               <button
                 className="primary"
                 disabled={!changed || busy}
@@ -716,8 +671,8 @@ export function SettingsPanel({
                   <Check size={15} />
                 )}{" "}
                 {environmentChanged && status.vm_running
-                  ? "保存并重启"
-                  : "保存设置"}
+                  ? "Сохранить и запустить"
+                  : "Сохранить настройки"}
               </button>
             </>
           </footer>
@@ -743,9 +698,9 @@ function MacOSScreenSharingSettings({ disabled, onError }) {
     }
   }
   return (
-    <section aria-label="客机屏幕共享">
-      <h4>客机屏幕共享</h4>
-      <p className="field-help">日常「打开客机屏幕共享」只在本机建立 SSH 环回转发，不给客机增加外网出口，因此不要求先断网。首次安装会在置备阶段启用服务，并在系统授权引导中检查是否真正可用；macOS 26 还需在「系统设置 → 通用 → 共享」中手动打开一次。之后若要重新启用服务或再次打开该设置页，必须先在工作台暂停外网。</p>
+    <section aria-label={"Общий доступ к экрану виртуальной машины"}>
+      <h4>{"Общий доступ к экрану виртуальной машины"}</h4>
+      <p className="field-help">{"Обычно \"открыть совместное использование экрана пассажирского аппарата\" происходит только в домашних устройствах, не добавляя дополнительного внешнего выхода, поэтому не требуется прерывать сеть. Первая установка включает службу в резервный период и проверяет, действительно ли она доступна в системном разрешительном загрузке; macOS 26 также должен быть открыт в \"Системные настройки → Общие → Обмен вручную\". После этого, чтобы возобновить службу или снова открыть страницу с настройками, вы должны сначала приостановить внешний сеть на рабочей столе\"."}</p>
       <ScreenSharingChecks status={sharingStatus} />
       <div className="project-recovery-actions">
         <button
@@ -754,28 +709,22 @@ function MacOSScreenSharingSettings({ disabled, onError }) {
           disabled={disabled || Boolean(sharingBusy)}
           onClick={() => run("check")}
         >
-          {sharingBusy === "check" ? <LoaderCircle size={14} /> : null}
-          检查屏幕共享状态
-        </button>
+          {sharingBusy === "check" ? <LoaderCircle size={14} /> : null}{"Проверяйте состояние обмена экранами"}</button>
         <button
           type="button"
           className="text-button"
           disabled={disabled || Boolean(sharingBusy)}
           onClick={() => run("open")}
         >
-          {sharingBusy === "open" ? <LoaderCircle size={14} /> : null}
-          打开客机屏幕共享
-        </button>
+          {sharingBusy === "open" ? <LoaderCircle size={14} /> : null}{"Откройте экран для совместного использования"}</button>
         <button
           type="button"
           className="text-button"
           disabled={disabled || Boolean(sharingBusy)}
           onClick={() => run("enable")}
         >
-          {sharingBusy === "enable" ? <LoaderCircle size={14} /> : null}
-          重新启用屏幕共享服务
-        </button>
-        <MacOSLogin maintenance="sharing" label="打开屏幕共享设置" disabled={disabled || Boolean(sharingBusy)} />
+          {sharingBusy === "enable" ? <LoaderCircle size={14} /> : null}{"Возобновление использования сервиса по совместному использованию экранов"}</button>
+        <MacOSLogin maintenance="sharing" label={"Откройте настройки для обмена экранами"} disabled={disabled || Boolean(sharingBusy)} />
       </div>
     </section>
   );

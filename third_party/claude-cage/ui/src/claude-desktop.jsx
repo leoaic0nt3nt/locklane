@@ -46,8 +46,8 @@ export function DesktopToolbar({ desktop, platform, title = "Claude Desktop", zo
   if (hidden && desktop?.running) {
     return (
       <div className="desktop-toolbar-reveal">
-        {sidebarCollapsed && <button className="icon-button" aria-label="展开侧栏" title="展开侧栏" onClick={onExpand}><PanelLeftOpen size={15} /></button>}
-        <button className="icon-button" aria-label="显示 Desktop 工具栏" title="显示 Desktop 工具栏" onClick={() => toggleToolbar(false)}><ChevronDown size={15} /></button>
+        {sidebarCollapsed && <button className="icon-button" aria-label={"Открытие боковой полости"} title={"Открытие боковой полости"} onClick={onExpand}><PanelLeftOpen size={15} /></button>}
+        <button className="icon-button" aria-label={"Показать инструменты для работы на столе"} title={"Показать инструменты для работы на столе"} onClick={() => toggleToolbar(false)}><ChevronDown size={15} /></button>
       </div>
     );
   }
@@ -56,7 +56,7 @@ export function DesktopToolbar({ desktop, platform, title = "Claude Desktop", zo
         {sidebarCollapsed && (
           <button
             className="icon-button"
-            aria-label="展开侧栏"
+            aria-label={"Открытие боковой полости"}
             onClick={onExpand}
           >
             <PanelLeftOpen size={17} />
@@ -71,15 +71,13 @@ export function DesktopToolbar({ desktop, platform, title = "Claude Desktop", zo
         {children}
         <DeviceCheckButton target="desktop" disabled={busy || !desktop?.running} />
         {desktop?.running && (
-          <label className="desktop-display-size">
-            显示大小
-            <InlineSelect aria-label="Desktop 显示大小" value={zoom} onValueChange={(next) => {
+          <label className="desktop-display-size">{"Показать размер"}<InlineSelect aria-label={"Размеры Desktop"} value={zoom} onValueChange={(next) => {
               const value = next === "auto" ? "auto" : Number(next);
               setZoom(value);
               try { localStorage.setItem(automatic ? "cage-windows-desktop-zoom" : "cage-desktop-zoom", String(value)); } catch { /* Session-only preference. */ }
             }}>
-              {automatic && <option value="auto">自适应（推荐）</option>}
-              {desktopZooms.map((value) => <option key={value} value={value}>{Math.round(value * 100)}%{value === 1 ? "（默认）" : ""}</option>)}
+              {automatic && <option value="auto">{"Как вы думаете, что это означает?"}</option>}
+              {desktopZooms.map((value) => <option key={value} value={value}>{Math.round(value * 100)}%{value === 1 ? "(по умолчанию)" : ""}</option>)}
             </InlineSelect>
           </label>
         )}
@@ -90,27 +88,25 @@ export function DesktopToolbar({ desktop, platform, title = "Claude Desktop", zo
             onClick={async () => {
               if (
                 await onConfirm({
-                  title: "关闭 Claude Desktop？",
-                  body: "请先保存应用内的工作。浏览器和 Cage 终端会继续运行。",
-                  confirm: "关闭应用",
+                  title: "Выключить рабочий стол Клод?",
+                  body: "Сначала сохраните работу внутри приложения.",
+                  confirm: "Закрытие приложений",
                 })
               )
                 onStop();
             }}
           >
-            <Power size={15} />
-            关闭应用
-          </button>
+            <Power size={15} />{"Закрытие приложений"}</button>
         )}
         <button
           className="icon-button"
-          aria-label={"刷新 " + title + " 状态"}
+          aria-label={"Восстановление " + title + " Состояние"}
           disabled={busy}
           onClick={refresh}
         >
           <RefreshCw size={15} />
         </button>
-        {desktop?.running && <button className="icon-button" aria-label="隐藏 Desktop 工具栏" title="隐藏 Desktop 工具栏" onClick={() => toggleToolbar(true)}><ChevronUp size={15} /></button>}
+        {desktop?.running && <button className="icon-button" aria-label={"Скрытые Desktop инструменты"} title={"Скрытые Desktop инструменты"} onClick={() => toggleToolbar(true)}><ChevronUp size={15} /></button>}
       </header>
   );
 }
@@ -227,33 +223,31 @@ export function ClaudeDesktop({
       <DesktopToolbar desktop={desktop} platform={automatic ? "Windows" : "Linux"} zoom={zoom} setZoom={setZoom} automatic={automatic}
         onConfirm={onConfirm} onStop={() => run("stop")} busy={busy || !available} refresh={() => refresh()} sidebarCollapsed={sidebarCollapsed} onExpand={onExpand}>
         {desktop?.installed && !status.guest_system?.startsWith("windows") && <button className="quiet-button" disabled={busy} onClick={async () => {
-          if (!desktop.running || await onConfirm({ title: "更新 Claude Desktop？", body: "请先保存应用内的工作。更新会关闭 Claude Desktop，从官方软件源安装可用版本，再重新打开；登录资料继续保留。", confirm: "更新应用" })) run("update");
-        }}>更新应用</button>}
+          if (!desktop.running || await onConfirm({ title: "Обновление рабочего стола Claude Desktop?", body: "Сохранить работу внутри приложения. Обновление закроет Claude Desktop, установит доступную версию из официального программного обеспечения, а затем откроет ее снова.", confirm: "Обновление приложения" })) run("update");
+        }}>{"Обновление приложения"}</button>}
       </DesktopToolbar>
       {(error || statusError || desktop?.failed) && (
         <div className="connection-banner" role="alert">
           <SafetyMessage message={error || statusError || (desktop?.failure_reason === "oom-kill"
-            ? "环境内存不足，Claude Desktop 已被系统关闭。请在设置中检查计算资源后重新打开。"
-            : "Claude Desktop 未能启动，可重试打开或修复安装。")} />
-          <button onClick={onDetails}>操作详情</button>
+            ? "Нехватка памяти в окружающей среде и отключенная система Клод-Десктоп. Пожалуйста, откройте ее после проверки компьютерных ресурсов в настройках."
+            : "Не удалось запустить Claude Desktop, можно перепробовать открыть или восстановить установку.")} />
+          <button onClick={onDetails}>{"Детали работы"}</button>
         </div>
       )}
-      {desktop?.running && desktop.managed === false && !desktop.native_user_session && <div className="connection-banner" role="status">当前应用尚未接入 Cage 账户解锁。请先保存并关闭应用，再重新打开。</div>}
+      {desktop?.running && desktop.managed === false && !desktop.native_user_session && <div className="connection-banner" role="status">{"Текущее приложение не имеет доступа к разблокировке учетной записи Cage."}</div>}
       {busy && ownJob && (
         <div className="desktop-progress" role="status">
           <RefreshCw size={16} className="spin" />
           {status.job.message}
-          <button className="text-button" onClick={onDetails}>
-            查看进度
-          </button>
+          <button className="text-button" onClick={onDetails}>{"Проверьте прогресс"}</button>
         </div>
       )}
       <div className="desktop-screen">
         {!available ? (
           <div className="desktop-empty">
             <Monitor size={36} />
-            <h2>Windows 云端暂不支持 Claude Desktop</h2>
-            <p>当前可使用隔离 PowerShell{guestCapability(status, "browser") && " 和浏览器"}，无需登录 Claude 账户。</p>
+            <h2>{"Windows Cloud пока не поддерживает Claude Desktop"}</h2>
+            <p>{"В настоящее время доступно для изолирования с PowerShell"}{guestCapability(status, "browser") && " С браузером"}{"Не нужно входить в аккаунт Клода."}</p>
           </div>
         ) : desktop?.running && status.vm_running ? (
           <RemoteView
@@ -272,16 +266,11 @@ export function ClaudeDesktop({
             <h2>
               {desktop?.installed
                 ? "Claude Desktop"
-                : "在 Cage 中使用 Claude Desktop"}
+                : "Claude Desktop в Cage"}
             </h2>
-            <p>
-              Chat 和 Code 共用一个官方应用。在 Cage
-              内安装、登录并使用，项目文件来自已打开的文件夹。
-            </p>
+            <p>{"Chat и Code совместно используют одно официальное приложение. Зарегистрированы и используются в Cage, а файлы проекта получаются из открытых папок."}</p>
             {!desktop?.installed && (
-              <p>
-                首次使用时从 Anthropic 官方源下载，不增加 Cage 默认安装包体积。
-              </p>
+              <p>{"Впервые в использовании он был загружен из официального источника Anthropic и не увеличил объем Cage."}</p>
             )}
             <div className="desktop-actions">
               {desktop && (
@@ -295,7 +284,7 @@ export function ClaudeDesktop({
                   ) : (
                     <Download size={16} />
                   )}
-                  {desktop.installed ? "打开 Claude Desktop" : "下载并安装"}
+                  {desktop.installed ? "Откройте Claude Desktop" : "Скачать и установить"}
                 </button>
               )}
               {desktop?.installed && !status.guest_system?.startsWith("windows") && (
@@ -303,27 +292,20 @@ export function ClaudeDesktop({
                   className="quiet-button"
                   disabled={busy}
                   onClick={() => run("install")}
-                >
-                  更新 / 修复安装
-                </button>
+                >{"Обновление / восстановление установки"}</button>
               )}
               {!desktop && (
                 <button
                   className="quiet-button"
                   disabled={busy}
                   onClick={refresh}
-                >
-                  重新读取状态
-                </button>
+                >{"Перечитанное состояние"}</button>
               )}
             </div>
             {desktop?.installed && <p>{status.guest_system?.startsWith("windows")
-              ? "在 Claude Desktop 应用内检查并安装更新。"
-              : "Linux 版通过系统软件源更新。可点击上方“更新应用”，或在 Cage 终端运行 sudo apt update && sudo apt install --only-upgrade claude-desktop。"}</p>}
-            <p className="desktop-note">
-              关闭应用后释放图形会话资源，登录状态保留在 Cage
-              环境中。需要额外虚拟机的 Cowork 功能暂未适配。
-            </p>
+              ? "Проверяйте и устанавливайте обновления в приложении Claude Desktop."
+              : "Linux версия обновляется с помощью системного программного обеспечения. Вы можете кликнуть на верхнюю панель обновления приложений или запустить sudo apt update && sudo apt install на терминале Cage - только-upgrade claude-desktop."}</p>}
+            <p className="desktop-note">{"После закрытия приложения выпускается графический ресурс сеанса, и состояние входа остается в среде Cage."}</p>
           </div>
         )}
       </div>

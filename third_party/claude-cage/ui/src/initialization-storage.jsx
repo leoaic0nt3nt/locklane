@@ -20,15 +20,15 @@ export function InitializationStorage({ value, onChange, disabled }) {
       if (directory) { onChange({ ...value, directory }); setError(""); }
     } catch (error) { setError(error.message); }
   }
-  return <section className="initialization-storage" aria-label="环境存储目录">
-    <label htmlFor="initialization-directory">存储目录</label>
-    <p>系统镜像、下载缓存和虚拟磁盘保存在这里。已填入默认目录，也可以选择其他本地磁盘上的专用空文件夹。</p>
-    <p>这是 Cage 的环境数据目录。更新、重装或卸载应用会保留这里的数据；请勿手动删除。</p>
+  return <section className="initialization-storage" aria-label={"Категория экологического хранения"}>
+    <label htmlFor="initialization-directory">{"Сохранение каталогов"}</label>
+    <p>{"Здесь хранятся системные зеркалы, загруженные кешевые и виртуальные диски."}</p>
+    <p>{"Это каталог экологических данных Cage. Приложения, обновляемые, перемещаемые или демонтируемые, сохраняют данные здесь; не удаляйте их вручную."}</p>
     <div className="initialization-directory-control">
-      <input id="initialization-directory" value={value?.directory || ""} disabled={locked} spellCheck={false} placeholder={value ? "请输入存储目录的完整路径" : "正在读取默认目录…"} onChange={event => onChange({ ...value, directory: event.target.value })} />
-      {nativeAvailable() && <button type="button" disabled={locked} onClick={choose}><FolderOpen size={16} />选择文件夹</button>}
+      <input id="initialization-directory" value={value?.directory || ""} disabled={locked} spellCheck={false} placeholder={value ? "Пожалуйста, введите полный маршрут в каталог хранения" : "Я читаю дефолтный каталог..."} onChange={event => onChange({ ...value, directory: event.target.value })} />
+      {nativeAvailable() && <button type="button" disabled={locked} onClick={choose}><FolderOpen size={16} />{"Выбрать папку"}</button>}
     </div>
-    {value?.location.has_environment && <p>已有虚拟磁盘，继续使用原存储目录。完成初始化后可在设置中迁移。</p>}
-    {error && <p role="alert">{error}<button onClick={() => { setError(""); retry(value => value + 1); }}>重新读取</button></p>}
+    {value?.location.has_environment && <p>{"Виртуальные диски уже имеются и продолжают использовать оригинальный каталог. После завершения инициирования можно перемещаться в настройках."}</p>}
+    {error && <p role="alert">{error}<button onClick={() => { setError(""); retry(value => value + 1); }}>{"Перечитывать"}</button></p>}
   </section>;
 }

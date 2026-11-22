@@ -25,7 +25,7 @@ export function MobilePairSettings({ relay, savedRelay, onChange, onConfirm }) {
         if (state.paired) setCode(null);
         else if (code && Date.now() >= Date.parse(code.expires)) {
           setCode(null);
-          setNotice("二维码已过期，请重新生成。");
+          setNotice("2D-код истек, пожалуйста, перепроизведите.");
         } else if (code && state.status.includes("未完成")) {
           setCode(null);
           setNotice(state.status);
@@ -61,11 +61,11 @@ export function MobilePairSettings({ relay, savedRelay, onChange, onConfirm }) {
   async function remove() {
     if (
       !(await onConfirm({
-        title: "移除配对手机？",
+        title: "Убрать параллельный телефон?",
         body: device?.model
-          ? `移除 ${device.model} 后，这部手机需要重新扫码才能访问工作台。`
-          : "这部手机需要重新扫码才能访问工作台。",
-        confirm: "移除手机",
+          ? `Удаление ${device.model} После этого мобильный телефон должен быть перепрограммирован, чтобы получить доступ к рабочему столу.`
+          : "Он должен быть перепрофилирован, чтобы получить доступ к рабочей площадке.",
+        confirm: "Снять мобильный",
       }))
     )
       return;
@@ -85,45 +85,41 @@ export function MobilePairSettings({ relay, savedRelay, onChange, onConfirm }) {
   }
   // Center the QR and its actions. Relay controls use the same theme below.
   return (
-    <section className="remote-link-settings" aria-label="远程连接">
+    <section className="remote-link-settings" aria-label={"Дистанционная связь"}>
       <div className="section-title">
-        <h3>远程连接</h3>
-        <p>
-          手机配对后可以打开远程浏览器和 Claude Desktop，也可以继续 Claude Code 会话、处理工具审批。
-        </p>
+        <h3>{"Дистанционная связь"}</h3>
+        <p>{"После сочетания мобильных устройств можно открыть удаленный браузер и Claude Desktop, а также продолжить Claude Code беседу."}</p>
       </div>
-      <section className="remote-pair-card" aria-label="手机配对">
-        <h4>{paired ? "手机已配对" : "用手机连接 Cage"}</h4>
+      <section className="remote-pair-card" aria-label={"Мобильные пары"}>
+        <h4>{paired ? "Мобильные телефоны уже в паре." : "Включить Кэйдж с мобильным телефоном"}</h4>
         {paired && (
-          <p className="remote-pair-device" aria-label="已配对手机">
+          <p className="remote-pair-device" aria-label={"Смотреть мобильные телефоны"}>
             {device?.model ? (
               <>
                 <strong>{device.model}</strong>
                 <span>{device.platform === "ios" ? "iOS" : "Android"}</span>
               </>
             ) : (
-              <span>型号待获取，请更新手机端 Cage 后重新连接。</span>
+              <span>{"Модель остается в наличии, после обновления мобильного устройства Cage свяжитесь снова."}</span>
             )}
           </p>
         )}
         {paired ? (
-          <p role="status">在手机上点「重新连接」即可打开工作台。</p>
+          <p role="status">{"На мобильном телефоне можно нажать \"пересоединение\" и открыть рабочий стол."}</p>
         ) : (
-          <p className="remote-pair-instruction">
-            打开手机 Cage，选择「连接电脑」，用「扫码连接」扫描二维码，或选择「使用配对码」粘贴电脑上复制的配对码。
-          </p>
+          <p className="remote-pair-instruction">{"Откройте телефон Cage, выберите \"соединение компьютера\", сканируйте двойной диаграммный код с помощью \"связи с помощью сканирования\" или выберите \"С помощью параллельного кода\" наклеить параллельный код, скопированный на компьютере."}</p>
         )}
-        {paired && power?.active && <p className="note">远程待机已请求主机保持运行，屏幕可正常熄灭。移除配对或结束后台服务后恢复原系统休眠策略。</p>}
-        {paired && power?.error && <p role="alert">主机防休眠未生效：{power.error}</p>}
+        {paired && power?.active && <p className="note">{"Дистанционные станции просят хозяина сохранить работу, чтобы экраны могли нормально выключаться."}</p>}
+        {paired && power?.error && <p role="alert">{"Неэффективность противозачаточного сна:"}{power.error}</p>}
         {code && (
           <div className="remote-pair-code">
             <img
               src={code.image}
-              alt="手机配对二维码"
+              alt={"Мобильные коды в двухмерном паре"}
               width="320"
               height="320"
             />
-            <p className="field-help">二维码约两分钟有效，过期后可刷新。</p>
+            <p className="field-help">{"Двухмерный код действует около двух минут и может быть обновлен после его истечения."}</p>
           </div>
         )}
         {!code && !paired && (
@@ -133,9 +129,7 @@ export function MobilePairSettings({ relay, savedRelay, onChange, onConfirm }) {
         )}
         <div className="remote-pair-actions">
           {paired ? (
-            <button type="button" disabled={busy} onClick={remove}>
-              移除配对手机
-            </button>
+            <button type="button" disabled={busy} onClick={remove}>{"Удаление параллельных телефонов"}</button>
           ) : (
             <button
               type="button"
@@ -144,7 +138,7 @@ export function MobilePairSettings({ relay, savedRelay, onChange, onConfirm }) {
               onClick={generate}
             >
               <QrCode size={18} />
-              {busy ? "正在生成…" : code ? "刷新二维码" : "生成配对二维码"}
+              {busy ? "- Я думаю, что это..." : code ? "Обновление двухмерного кода" : "Создание двойного двумерного кода"}
             </button>
           )}
           {code && (
@@ -153,35 +147,29 @@ export function MobilePairSettings({ relay, savedRelay, onChange, onConfirm }) {
               onClick={async () => {
                 try {
                   await writeClipboard(code.manual);
-                  setNotice("一次性配对码已复制，可在手机上粘贴。");
+                  setNotice("Код одноразового двойства скопирован и может быть напечатан на мобильном телефоне.");
                 } catch {
-                  setNotice("复制失败，请使用二维码。");
+                  setNotice("Не удалось скопировать, пожалуйста, используйте двумерный код.");
                 }
               }}
-            >
-              复制配对码
-            </button>
+            >{"Копировать пароль"}</button>
           )}
         </div>
         {!paired && (
-          <p className="remote-pair-privacy">
-            只将二维码或配对码交给你希望授权的手机。
-          </p>
+          <p className="remote-pair-privacy">{"Вы можете только предоставить 2D-код или паре кодов для телефона, который вы хотите разрешить."}</p>
         )}
         {notice && <p role="status">{notice}</p>}
       </section>
-      <section className="remote-relay-settings" aria-label="中继设置">
+      <section className="remote-relay-settings" aria-label={"Установка второстепенного"}>
         <div className="remote-relay-row">
           <div>
-            <h4>中继服务</h4>
-            <p className="field-help">
-              通过中继连接手机与电脑，可使用官方或自建服务。
-            </p>
+            <h4>{"Услуги по регенерации"}</h4>
+            <p className="field-help">{"Официальные или самостоятельные сервисы могут быть использованы с помощью подключения мобильных телефонов к компьютерам."}</p>
           </div>
           <div
             className="remote-relay-options"
             role="group"
-            aria-label="中继服务"
+            aria-label={"Услуги по регенерации"}
           >
             <button
               type="button"
@@ -192,23 +180,17 @@ export function MobilePairSettings({ relay, savedRelay, onChange, onConfirm }) {
                 onChange("");
                 setCode(null);
               }}
-            >
-              Cage 官方中继
-            </button>
+            >{"Официальный ретрансляционный канал Cage"}</button>
             <button
               type="button"
               aria-pressed={custom}
               onClick={() => setCustom(true)}
-            >
-              自建中继
-            </button>
+            >{"Самоустройство восстановления"}</button>
           </div>
         </div>
         {custom && (
           <>
-            <label>
-              自建中继地址
-              <input
+            <label>{"Адрес самосоздания"}<input
                 value={relay}
                 placeholder="https://relay.example.com"
                 onChange={(e) => {
@@ -218,9 +200,7 @@ export function MobilePairSettings({ relay, savedRelay, onChange, onConfirm }) {
                 }}
               />
             </label>
-            <label>
-              管理令牌（可选）
-              <input
+            <label>{"Управление значками (выборный)"}<input
                 type="password"
                 autoComplete="off"
                 value={token}
@@ -230,7 +210,7 @@ export function MobilePairSettings({ relay, savedRelay, onChange, onConfirm }) {
           </>
         )}
         {relay !== savedRelay && (
-          <small>保存设置后，可使用新中继生成配对码。</small>
+          <small>{"После сохранения настройки можно использовать новый последовательный код для создания паров."}</small>
         )}
       </section>
     </section>

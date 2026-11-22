@@ -46,7 +46,7 @@ export function HostForm({ initial, platform, onSaved, onClose }) {
   }
   return (
     <Modal
-      title={form.id ? "编辑远程主机" : "添加远程主机"}
+      title={form.id ? "Редактировать дистанционный хостинг" : "Добавить дистанционный хостинг"}
       onClose={busy ? undefined : onClose}
     >
       <form className="remote-host-form" onSubmit={save}>
@@ -56,31 +56,25 @@ export function HostForm({ initial, platform, onSaved, onClose }) {
           </p>
         )}
         <fieldset disabled={busy}>
-          <label>
-            主机名称
-            <input
+          <label>{"Доменное имя"}<input
               required
               value={form.name}
               onChange={(event) => update("name", event.target.value)}
-              placeholder="例如：东京开发机"
+              placeholder={"Например, в Токио."}
               maxLength={200}
             />
           </label>
           <div className="remote-form-row">
-            <label>
-              服务器地址
-              <input
+            <label>{"Адрес сервера"}<input
                 required
                 value={form.host}
                 onChange={(event) => update("host", event.target.value)}
-                placeholder="IP 地址或域名"
+                placeholder={"IP-адрес или домен"}
                 autoComplete="off"
                 spellCheck="false"
               />
             </label>
-            <label className="remote-port">
-              SSH 端口
-              <input
+            <label className="remote-port">{"Порт SSH"}<input
                 required
                 type="number"
                 min="1"
@@ -90,21 +84,17 @@ export function HostForm({ initial, platform, onSaved, onClose }) {
               />
             </label>
           </div>
-          <label>
-            远程系统
-            <InlineSelect
+          <label>{"Дистанционные системы"}<InlineSelect
               inline
-              aria-label="远程系统"
+              aria-label={"Дистанционные системы"}
               value={form.platform || "linux"}
               onValueChange={(value) => update("platform", value)}
             >
               <option value="linux">Linux</option>
-              <option value="windows">Windows（已部署服务）</option>
+              <option value="windows">{"Windows (Сервис уже внедрен)"}</option>
             </InlineSelect>
           </label>
-          <label>
-            SSH 用户名
-            <input
+          <label>{"SSH имя пользователя"}<input
               required
               value={form.user}
               onChange={(event) => update("user", event.target.value)}
@@ -113,10 +103,8 @@ export function HostForm({ initial, platform, onSaved, onClose }) {
               spellCheck="false"
             />
           </label>
-          <label>
-            SSH 登录方式
-            <InlineSelect
-              aria-label="SSH 登录方式"
+          <label>{"SSH вход"}<InlineSelect
+              aria-label={"SSH вход"}
               value={form.auth.kind}
               onValueChange={(kind) =>
                 update("auth", {
@@ -126,15 +114,13 @@ export function HostForm({ initial, platform, onSaved, onClose }) {
                 })
               }
             >
-              <option value="key_file">本机密钥文件</option>
-              <option value="agent">本机 SSH agent</option>
+              <option value="key_file">{"Документ с ключом к компьютеру"}</option>
+              <option value="agent">{"Внутренний агент SSH"}</option>
             </InlineSelect>
           </label>
           {form.auth.kind === "key_file" && (
-            <label>
-              本机私钥文件
-              <input
-                aria-label="本机私钥文件"
+            <label>{"Документы с частным ключом"}<input
+                aria-label={"Документы с частным ключом"}
                 required
                 value={form.auth.identity_file}
                 onChange={(event) =>
@@ -145,49 +131,41 @@ export function HostForm({ initial, platform, onSaved, onClose }) {
                 }
                 placeholder={
                   platform === "windows"
-                    ? "C:\\Users\\你的名字\\.ssh\\id_ed25519"
-                    : "/Users/你的名字/.ssh/id_ed25519"
+                    ? "C:\\Users\\Username\\.ssh\\id_ed25519"
+                    : "/Users/ Ваше имя/.ssh/id_ed25519"
                 }
                 autoComplete="off"
                 spellCheck="false"
               />
-              <small>填写绝对路径。密钥留在本机，不上传到云端。</small>
+              <small>{"Заполните абсолютный путь. Ключ остается на компьютере, не поднимается в облако."}</small>
             </label>
           )}
           <details>
-            <summary>云端安装路径</summary>
+            <summary>{"Путь установки в облаке"}</summary>
             <div className="remote-advanced">
-              <label>
-                Cage 程序路径
-                <input
+              <label>{"Cage-программный путь"}<input
                   value={form.executable || ""}
                   onChange={(event) => update("executable", event.target.value)}
                   placeholder="cage"
                   spellCheck="false"
                 />
-                <small>默认使用 cage，也可填写云端程序的绝对路径。</small>
+                <small>{"По умолчанию используется кедж, который также может заполнить абсолютный маршрут облачных программ."}</small>
               </label>
-              <label>
-                Cage 配置文件
-                <input
+              <label>{"Документы Cage"}<input
                   value={form.config_path || ""}
                   onChange={(event) =>
                     update("config_path", event.target.value)
                   }
-                  placeholder={form.platform === "windows" ? "例如 C:\\ProgramData\\Cage Remote\\config.json" : "默认使用云端账户的 ~/.claude-cage/config.json"}
+                  placeholder={form.platform === "windows" ? "Например, C:\\ProgramData\\Cage Remote\\config.json" : "~/.claude-cage/config.json, использующий по умолчанию облачные аккаунты"}
                   spellCheck="false"
                 />
-                <small>自定义时填写云端绝对路径。</small>
+                <small>{"Наполните абсолютный маршрут облака при настройке."}</small>
               </label>
             </div>
           </details>
           <div className="remote-button-row">
-            <button className="primary" type="submit">
-              保存主机
-            </button>
-            <button type="button" onClick={onClose}>
-              取消
-            </button>
+            <button className="primary" type="submit">{"Сохранить хозяин"}</button>
+            <button type="button" onClick={onClose}>{"Отмена"}</button>
           </div>
         </fieldset>
       </form>

@@ -8,11 +8,11 @@ internal sealed class MainWindow : Form
 {
     private WebView2 web = new() { Dock = DockStyle.Fill, Visible = false };
     private readonly NativeInput nativeInput;
-    private readonly Label message = new() { AutoSize = true, MaximumSize = new Size(720, 0), Text = "正在启动 Cage 工作台…", Margin = new Padding(12) };
+    private readonly Label message = new() { AutoSize = true, MaximumSize = new Size(720, 0), Text = "В процессе запуска рабочего стола Кэйджа...", Margin = new Padding(12) };
     private readonly FlowLayoutPanel status = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, Padding = new Padding(48), WrapContents = false };
-    private readonly Button retry = new() { Text = "重试连接", AutoSize = true, Visible = false };
-    private readonly Button existing = new() { Text = "打开现有环境保存文件", AutoSize = true, Visible = false };
-    private readonly Button complete = new() { Text = "保存后停止环境并完成更新", AutoSize = true, Visible = false };
+    private readonly Button retry = new() { Text = "Перепробовать соединение", AutoSize = true, Visible = false };
+    private readonly Button existing = new() { Text = "Открыть существующие файлы для сохранения окружающей среды", AutoSize = true, Visible = false };
+    private readonly Button complete = new() { Text = "Задерживать окружающую среду после сохранения и обновления", AutoSize = true, Visible = false };
     private readonly NotifyIcon tray;
     private readonly AppUpdater updater;
     private int expectedPort;
@@ -41,11 +41,11 @@ internal sealed class MainWindow : Form
             if (ConfirmStop()) await Bootstrap("--complete-update");
         };
         var trayMenu = new TrayMenu();
-        trayMenu.Items.Add("打开 Cage", null, (_, _) => RestoreWindow());
-        trayMenu.Items.Add("检查应用更新…", null, (_, _) => updater!.Handle("check"));
-        trayMenu.Items.Add("关于 Cage", null, (_, _) => MessageBox.Show(this, $"Cage {AppUpdater.Version}\n本机隔离编码工作区", "关于 Cage"));
+        trayMenu.Items.Add("Откройте Кейдж", null, (_, _) => RestoreWindow());
+        trayMenu.Items.Add("Проверяйте обновления приложения...", null, (_, _) => updater!.Handle("check"));
+        trayMenu.Items.Add("О Cage", null, (_, _) => MessageBox.Show(this, $"Cage {AppUpdater.Version}\n本机隔离编码工作区", "О Cage"));
         trayMenu.Items.Add(new ToolStripSeparator());
-        trayMenu.Items.Add("退出 Cage…", null, (_, _) => RequestQuit());
+        trayMenu.Items.Add("Выйти из Кейдж...", null, (_, _) => RequestQuit());
         trayMenu.Opening += (_, _) => (chrome ?? new WindowChrome(BackColor, ForeColor, false)).ApplyMenu(trayMenu);
         tray = new NotifyIcon { Icon = Icon, Text = "Cage", Visible = true, ContextMenuStrip = trayMenu };
         tray.DoubleClick += (_, _) => RestoreWindow();
@@ -126,8 +126,8 @@ internal sealed class MainWindow : Form
     }
 
     private bool ConfirmStop() => MessageBox.Show(this,
-        "请先保存编辑器中的文件并结束正在运行的工作。继续后 Cage 会停止环境、安装已验证的更新并重新启动。",
-        "保存并停止环境后安装重启", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == DialogResult.OK;
+        "Сначала сохраняйте файлы в редакторе и завершайте работу. После этого Cage остановит среду, установит проверенные обновления и возобновит работу.",
+        "Сохранить и перезагрузить окружающую среду после остановки", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == DialogResult.OK;
 
     public void RestoreWindow() { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); PublishVisibility(); }
     private void RequestQuit()
@@ -180,16 +180,16 @@ internal sealed class MainWindow : Form
             core.DownloadStarting += (_, e) => e.Cancel = true;
             core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
             core.WebMessageReceived += Receive;
-            core.ProcessFailed += (_, _) => { webFailed = true; Error("工作台显示进程已退出。后台任务保留，可重试连接。"); };
+            core.ProcessFailed += (_, _) => { webFailed = true; Error("Рабочий стол показывает, что процесс вышел."); };
             core.NavigationCompleted += (_, e) => {
                 if (!e.IsSuccess) {
                     var reason = e.WebErrorStatus.ToString() switch {
-                        "Timeout" => "等待本机后台响应超时",
-                        "CannotConnect" => "本机后台没有接受连接，可能尚未启动或已经退出",
-                        "ConnectionAborted" or "ConnectionReset" => "本机工作台连接在加载完成前中断",
-                        _ => "内置网页组件未能加载本机工作台（错误类型 " + e.WebErrorStatus + "）",
+                        "Timeout" => "Ожидая от местного автозащитного ответа",
+                        "CannotConnect" => "Не подключенный, возможно еще не запущенный или вышел из строя",
+                        "ConnectionAborted" or "ConnectionReset" => "Подключение к рабочей станции прерывается до загрузки",
+                        _ => "Встроенные веб-конпоненты не загружаются на рабочую платформу (неисправный тип) " + e.WebErrorStatus + "）",
                     };
-                    Error("打开工作台失败：" + reason + "。请点击“重试连接”；仍失败时请保留此错误提示并反馈给维护者。后台任务不会因此自动结束。"); return;
+                    Error("Не удалось открыть рабочий стол:" + reason + "Попробуйте перезагрузить соединение с помощью клапанов. Если это не удастся, оставьте эту ошибку в памяти и сообщите поддержчикам."); return;
                 }
                 status.Hide(); web.Show(); web.Focus(); PublishVisibility();
             };
@@ -200,16 +200,16 @@ internal sealed class MainWindow : Form
         }
         catch (WebView2RuntimeNotFoundException)
         {
-            Error("缺少 Microsoft Edge WebView2 Runtime。请运行 Cage 安装程序安装随附运行时后重试。");
+            Error("Microsoft Edge WebView 2 Runtime отсутствует. Пожалуйста, попробуйте запустить Cage Installer и установить его после запуска.");
             webFailed = true;
         }
-        catch (Exception error) { webFailed = true; Error("无法初始化工作台：" + error.Message); }
+        catch (Exception error) { webFailed = true; Error("Не удалось инициировать рабочий стол:" + error.Message); }
         finally { retry.Enabled = true; }
     }
 
     private async Task SmokeDeadline()
     {
-        try { await Task.Delay(TimeSpan.FromSeconds(120), lifetime.Token); await CompleteSmoke(false, "工作台未在自检期限内确认就绪"); }
+        try { await Task.Delay(TimeSpan.FromSeconds(120), lifetime.Token); await CompleteSmoke(false, "Рабочие столы не подтверждены готовыми в течение срока самопроверки"); }
         catch (OperationCanceledException) { }
     }
 
@@ -239,7 +239,7 @@ internal sealed class MainWindow : Form
                     await using var capture = File.Create(Path.ChangeExtension(Program.SmokeOutput, ".png"));
                     await web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, capture);
                 }
-                catch (Exception error) { errors.Add("无法保存工作台画面：" + error.Message); }
+                catch (Exception error) { errors.Add("Не удалось сохранить рабочий стол:" + error.Message); }
             }
             var controllers = Backend.CaptureSmokeControllers();
             try
@@ -252,7 +252,7 @@ internal sealed class MainWindow : Form
                 // remove URL queries/fragments and bound its size.
                 prepareMessage = System.Text.RegularExpressions.Regex.Replace(data.Text("message"), @"[?#][^\s""'<>)]*", "[redacted]");
                 if (prepareMessage.Length > 768) prepareMessage = prepareMessage[..768];
-                if (exit != 0 || data.Text("status") != "prepared") throw new IOException("自检结束时无法确认后台已停止");
+                if (exit != 0 || data.Text("status") != "prepared") throw new IOException("Не удалось подтвердить, что застройка остановилась после самостоятельной проверки");
                 await Task.WhenAll(controllers.Select(process => process.WaitForExitAsync(shutdown.Token)));
             }
             finally { foreach (var process in controllers) process.Dispose(); }
@@ -271,7 +271,7 @@ internal sealed class MainWindow : Form
                 web.Dispose();
                 await exited.Task.WaitAsync(shutdown.Token);
             }
-            catch (Exception error) { errors.Add("自检浏览器尚未退出：" + error.Message); }
+            catch (Exception error) { errors.Add("Официальный веб-браузер не вышел:" + error.Message); }
             finally { environment.BrowserProcessExited -= BrowserExited; }
         }
         try
@@ -293,14 +293,14 @@ internal sealed class MainWindow : Form
     {
         if (bootstrapping || web.CoreWebView2 == null) return;
         bootstrapping = true;
-        message.Text = "正在连接 Cage 工作台…"; status.Show(); status.BringToFront();
+        message.Text = "Я подключаю рабочий стол Кэйджа..."; status.Show(); status.BringToFront();
         retry.Hide(); existing.Hide(); complete.Hide();
         try
         {
             smokePhase = "starting_backend";
             var (exit, data) = await Backend.Json(["desktop", "--json", ..options], lifetime.Token);
             smokePhase = "backend_returned";
-            if (exit != 0) throw new IOException(data.Text("message") is { Length: > 0 } detail ? detail : "工作台未能启动");
+            if (exit != 0) throw new IOException(data.Text("message") is { Length: > 0 } detail ? detail : "Рабочий стол не запустился");
             controllerNeedsUpdate = data.Text("status") != "ready";
             if (data.Text("status") == "upgrade_pending")
             {
@@ -308,27 +308,27 @@ internal sealed class MainWindow : Form
             }
             var entry = UpdatePolicy.Entry(data.Text("url")); expectedPort = entry.Port;
             smokePhase = "loading_workbench";
-            Text = controllerNeedsUpdate ? "Cage（更新待完成）" : "Cage";
+            Text = controllerNeedsUpdate ? "Cage (полное обновление)" : "Cage";
             web.CoreWebView2.Navigate(entry.AbsoluteUri);
         }
-        catch (OperationCanceledException) { if (!lifetime.IsCancellationRequested) Error("启动工作台失败：等待本机后台响应超时。请点击“重试连接”；仍失败时请保留此提示并反馈给维护者。"); }
+        catch (OperationCanceledException) { if (!lifetime.IsCancellationRequested) Error("Не удалось запустить рабочую платформу: ожидайте ответа на заднюю панель. Пожалуйста, нажмите на кнопку Перепробовать подключение кнопки; если все еще не удалось, пожалуйста, сохраните это сообщение и откликнитесь на обслуживающего персонала."); }
         catch (Exception error) {
             _ = Backend.Report("Workbench startup failed: " + error);
-            Error(error.Message.Any(c => c is >= '\u4E00' and <= '\u9FFF') ? error.Message : "启动工作台失败：本机后台未返回可识别的原因（错误类型 " + error.GetType().Name + "）。请点击“重试连接”；仍失败时请保留此提示并反馈给维护者。");
+            Error(error.Message.Any(c => c is >= '\u4E00' and <= '\u9FFF') ? error.Message : "Не удалось запустить рабочую платформу: причина, по которой не вернулась идентифицируемая стадионная сторона: неправильный тип " + error.GetType().Name + "В случае неудачи, оставьте эту информацию и сообщите о ней сохранителю.");
         }
         finally { bootstrapping = false; }
     }
 
     private object RememberFiles(string[] paths)
     {
-        if (paths.Length is 0 or > 100) throw new InvalidDataException("请选择 1 至 100 个文件");
+        if (paths.Length is 0 or > 100) throw new InvalidDataException("Выберите от 1 до 100 документов.");
         foreach (var path in paths)
         {
             if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal)) throw new InvalidDataException("请选择本机文件");
             var file = new FileInfo(path);
             if (!file.Exists || (file.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
-                throw new InvalidDataException("请选择普通文件，暂不支持文件夹或链接");
-            if (file.Length > 2L * 1024 * 1024 * 1024) throw new InvalidDataException("每个文件不能超过 2 GB");
+                throw new InvalidDataException("Выберите обычные файлы, пока не поддерживайте папки или ссылки");
+            if (file.Length > 2L * 1024 * 1024 * 1024) throw new InvalidDataException("Каждый файл не может превышать 2 ГБ");
         }
         var now = DateTime.UtcNow;
         foreach (var key in fileSelections.Where(item => item.Value.Expires <= now).Select(item => item.Key).ToArray()) fileSelections.Remove(key);
@@ -353,7 +353,7 @@ internal sealed class MainWindow : Form
             if (!Guid.TryParse(id, out _)) return;
             // Match the Linux bridge envelope limit. A 20 MiB PNG needs about
             // 27 MiB after Base64 encoding; retain the ID to reply on rejection.
-            if (message.Length > 30 * 1024 * 1024) throw new InvalidDataException("请求内容过大，请减少图片或文本内容后重试");
+            if (message.Length > 30 * 1024 * 1024) throw new InvalidDataException("Запросить слишком большое содержание, чтобы сократить содержание изображений или текста.");
             var request = body.GetProperty("request");
             object? result;
             switch (request.Text("action"))
@@ -364,7 +364,7 @@ internal sealed class MainWindow : Form
                         ? new { returnedFocus = accepted && returnedFocus } : accepted;
                     break;
                 case "exportDiagnostics":
-                    using (var picker = new SaveFileDialog { Title = "导出诊断包", Filter = "诊断包 (*.zip)|*.zip", FileName = "cage-diagnostics.zip", DefaultExt = "zip", AddExtension = true })
+                    using (var picker = new SaveFileDialog { Title = "Экспорт диагностических пакетов", Filter = "Я хочу, чтобы вы знали, что я могу помочь вам.", FileName = "cage-diagnostics.zip", DefaultExt = "zip", AddExtension = true })
                     {
                         if (picker.ShowDialog(this) != DialogResult.OK) { result = new { canceled = true }; break; }
                         var connection = request.Text("connection_id");
@@ -374,15 +374,15 @@ internal sealed class MainWindow : Form
                     }
                     break;
                 case "workbenchReady":
-                    if (controllerNeedsUpdate) throw new IOException("后台版本尚未同步，更新未完成");
+                    if (controllerNeedsUpdate) throw new IOException("Не синхронизированы и не завершены обновления");
                     updater.MarkReady(); result = true; _ = CompleteSmoke(); break;
                 case "appUpdate": result = updater.Handle(request.Text("operation")); break;
                 case "importTheme":
-                    using (var picker = new OpenFileDialog { Filter = "Cage 主题 (*.json)|*.json", Title = "导入主题", Multiselect = false })
+                    using (var picker = new OpenFileDialog { Filter = "Тема (*.json) Cage ее*.json", Title = "Ввозить темы", Multiselect = false })
                     {
                         if (picker.ShowDialog(this) != DialogResult.OK) { result = ""; break; }
                         using var stream = File.OpenRead(picker.FileName);
-                        if (stream.Length > 256 * 1024) throw new InvalidDataException("主题文件不能超过 256 KB");
+                        if (stream.Length > 256 * 1024) throw new InvalidDataException("Тематические файлы не могут превышать 256 КБ");
                         using var reader = new StreamReader(stream, new System.Text.UTF8Encoding(false, true));
                         result = reader.ReadToEnd();
                     }
@@ -391,18 +391,18 @@ internal sealed class MainWindow : Form
                 {
                     var key = request.Text("key");
                     if (key.Length != 71 || !System.Text.RegularExpressions.Regex.IsMatch(key, "^[A-F0-9]{8}(-[A-F0-9]{8}){7}$")) throw new InvalidDataException("恢复密钥格式无效");
-                    using var picker = new SaveFileDialog { Filter = "文本文件 (*.txt)|*.txt", Title = "保存账户恢复密钥", FileName = "账户恢复密钥.txt", DefaultExt = "txt", AddExtension = true };
+                    using var picker = new SaveFileDialog { Filter = "Ссылка на файлы текста (*.txt)", Title = "Сохранить и восстановить ключи", FileName = "Восстановление ключа.txt", DefaultExt = "txt", AddExtension = true };
                     if (picker.ShowDialog(this) != DialogResult.OK) { result = false; break; }
                     try { File.WriteAllText(picker.FileName, key + "\n", new System.Text.UTF8Encoding(false)); result = true; }
-                    catch { throw new IOException("恢复密钥未能保存，请检查保存位置的权限"); }
+                    catch { throw new IOException("Не удалось сохранить ключ, пожалуйста, проверьте разрешения на сохранение места."); }
                     break;
                 }
                 case "exportTheme":
                     var themeText = request.Text("text");
-                    if (System.Text.Encoding.UTF8.GetByteCount(themeText) > 256 * 1024) throw new InvalidDataException("主题文件不能超过 256 KB");
+                    if (System.Text.Encoding.UTF8.GetByteCount(themeText) > 256 * 1024) throw new InvalidDataException("Тематические файлы не могут превышать 256 КБ");
                     var themeDocument = JsonDocument.Parse(themeText).RootElement;
-                    if (themeDocument.Text("format") != "cage-theme" || themeDocument.GetProperty("version").GetInt32() != 1) throw new InvalidDataException("主题文件格式无效");
-                    using (var picker = new SaveFileDialog { Filter = "Cage 主题 (*.json)|*.json", Title = "导出主题", FileName = Path.GetFileName(request.Text("filename")), DefaultExt = "json", AddExtension = true })
+                    if (themeDocument.Text("format") != "cage-theme" || themeDocument.GetProperty("version").GetInt32() != 1) throw new InvalidDataException("Недействительный формат тематического файла");
+                    using (var picker = new SaveFileDialog { Filter = "Тема (*.json) Cage ее*.json", Title = "Вывозить темы", FileName = Path.GetFileName(request.Text("filename")), DefaultExt = "json", AddExtension = true })
                     {
                         if (picker.ShowDialog(this) != DialogResult.OK) { result = false; break; }
                         File.WriteAllText(picker.FileName, themeText, new System.Text.UTF8Encoding(false)); result = true;
@@ -412,9 +412,9 @@ internal sealed class MainWindow : Form
                 {
                     var connection = request.Text("connection_id");
                     var accessMode = request.Text("mode");
-                    if (connection.Length == 0 || accessMode is not ("read" or "write")) throw new InvalidDataException("请在云端工作台重新选择项目");
+                    if (connection.Length == 0 || accessMode is not ("read" or "write")) throw new InvalidDataException("Пожалуйста, перезагрузите проект в облачной рабочей платформе");
                     using var picker = new FolderBrowserDialog {
-                        Description = accessMode == "write" ? "云端 Cage 可以读取、修改和删除所选项目中的文件。" : "云端 Cage 可以读取所选项目中的文件。",
+                        Description = accessMode == "write" ? "Cloud Cage может читать, изменять и удалять файлы из выбранных проектов." : "Cloud Cage может читать файлы в выбранных проектах.",
                         UseDescriptionForTitle = true, ShowNewFolderButton = false
                     };
                     if (picker.ShowDialog(this) != DialogResult.OK) { result = new { canceled = true }; break; }
@@ -423,7 +423,7 @@ internal sealed class MainWindow : Form
                     result = response.Data; break;
                 }
                 case "chooseFolder":
-                    using (var picker = new FolderBrowserDialog { Description = request.Text("purpose") == "environmentStorage" ? "请选择用于保存镜像和虚拟磁盘的空文件夹。" : "仅此文件夹会与 Cage 共享。请选择具体项目。", UseDescriptionForTitle = true, ShowNewFolderButton = true })
+                    using (var picker = new FolderBrowserDialog { Description = request.Text("purpose") == "environmentStorage" ? "Выберите свободную папку для хранения зеркалов и виртуальных дисков." : "Только этот папка будет делиться с Cage. Выберите конкретные проекты.", UseDescriptionForTitle = true, ShowNewFolderButton = true })
                         result = picker.ShowDialog(this) == DialogResult.OK ? picker.SelectedPath : "";
                     break;
                 case "clipboardRead": result = Clipboard.ContainsText() ? Clipboard.GetText() : ""; break;
@@ -435,7 +435,7 @@ internal sealed class MainWindow : Form
                 case "desktopFileAction":
                 {
                     var fileRequestID = request.Text("id");
-                    if (!Guid.TryParse(fileRequestID, out _)) throw new InvalidDataException("文件打开标识无效");
+                    if (!Guid.TryParse(fileRequestID, out _)) throw new InvalidDataException("Документ открывает и недействительный");
                     var connection = request.Text("connection_id");
                     var response = await Backend.Json(["desktop-file", "--json", "--connection", string.IsNullOrEmpty(connection) ? "local" : connection, fileRequestID], lifetime.Token, TimeSpan.FromMinutes(30));
                     if (response.Exit != 0) throw new IOException(response.Data.Text("message"));
@@ -445,16 +445,16 @@ internal sealed class MainWindow : Form
                 case "browserDownloadAction":
                 {
                     var downloadID = request.Text("id");
-                    if (!Guid.TryParse(downloadID, out _)) throw new InvalidDataException("下载标识无效");
+                    if (!Guid.TryParse(downloadID, out _)) throw new InvalidDataException("Загрузка знака недействительна");
                     var operation = request.Text("action") == "saveBrowserDownload" ? "save" : request.Text("operation");
-                    if (operation is not ("save" or "open" or "reveal")) throw new InvalidDataException("下载操作无效");
+                    if (operation is not ("save" or "open" or "reveal")) throw new InvalidDataException("Загрузка неэффективна");
                     var connection = request.Text("connection_id");
                     var arguments = new List<string> { "browser-file", "--json", "--connection", string.IsNullOrEmpty(connection) ? "local" : connection, operation, downloadID };
                     if (operation == "save")
                     {
                         var fileName = Path.GetFileName(request.Text("name"));
                         foreach (var character in Path.GetInvalidFileNameChars()) fileName = fileName.Replace(character, '_');
-                        using var picker = new SaveFileDialog { Title = "将下载另存为到本机", FileName = fileName, OverwritePrompt = true, AddExtension = false };
+                        using var picker = new SaveFileDialog { Title = "Загрузить в качестве альтернативы на устройство", FileName = fileName, OverwritePrompt = true, AddExtension = false };
                         if (picker.ShowDialog(this) != DialogResult.OK) { result = new { canceled = true }; break; }
                         arguments.Add(picker.FileName);
                     }
@@ -466,24 +466,24 @@ internal sealed class MainWindow : Form
                     if (Clipboard.ContainsFileDropList()) result = RememberFiles(Clipboard.GetFileDropList().Cast<string>().ToArray());
                     else if (Clipboard.ContainsImage())
                     {
-                        using var clipboardImage = Clipboard.GetImage() ?? throw new InvalidDataException("无法读取剪贴板图片");
-                        if ((long)clipboardImage.Width * clipboardImage.Height > 40_000_000) throw new InvalidDataException("图片不能超过 4000 万像素");
+                        using var clipboardImage = Clipboard.GetImage() ?? throw new InvalidDataException("Не могу прочитать изображения на пластинке");
+                        if ((long)clipboardImage.Width * clipboardImage.Height > 40_000_000) throw new InvalidDataException("Изображение не может превышать 40 миллионов пикселей.");
                         using var imageStream = new MemoryStream();
                         clipboardImage.Save(imageStream, System.Drawing.Imaging.ImageFormat.Png);
-                        if (imageStream.Length > 20 * 1024 * 1024) throw new InvalidDataException("图片不能超过 20 MB");
+                        if (imageStream.Length > 20 * 1024 * 1024) throw new InvalidDataException("Изображение не может превышать 20 МБ");
                         result = new { png = Convert.ToBase64String(imageStream.ToArray()) };
                     }
                     else result = new { text = Clipboard.ContainsText() ? Clipboard.GetText() : "" };
                     break;
                 case "chooseGuestMedia":
-                    using (var picker = new OpenFileDialog { Title = "选择 Windows 11 x64 安装镜像", Filter = "Windows ISO (*.iso)|*.iso", Multiselect = false })
+                    using (var picker = new OpenFileDialog { Title = "Выберите Windows 11 x64 для установки зеркала", Filter = "Windows ISO (*.iso)|*.iso", Multiselect = false })
                         result = picker.ShowDialog(this) == DialogResult.OK ? picker.FileName : "";
                     break;
                 case "appReference":
                     var appReference = request.Text("kind") switch {
                         "source" => "https://github.com/Lee-xeo/Claude-Cage/commits/main",
                         "releases" => "https://github.com/Lee-xeo/Claude-Cage/releases",
-                        _ => throw new InvalidDataException("未知的项目页面")
+                        _ => throw new InvalidDataException("Неизвестный проект")
                     };
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(appReference) { UseShellExecute = true });
                     result = true; break;
@@ -491,12 +491,12 @@ internal sealed class MainWindow : Form
                     var reference = request.Text("kind") switch {
                         "windows-media" => "https://www.microsoft.com/software-download/windows11",
                         "editor-license" => "https://aka.ms/vscode-server-license",
-                        _ => throw new InvalidDataException("未知的安装参考页面")
+                        _ => throw new InvalidDataException("Неизвестная страница ссылки на установку")
                     };
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(reference) { UseShellExecute = true });
                     result = true; break;
                 case "chooseUploadFiles":
-                    using (var picker = new OpenFileDialog { Title = "选择本机文件", Multiselect = request.TryGetProperty("multiple", out var multiple) && multiple.ValueKind == JsonValueKind.True, CheckFileExists = true })
+                    using (var picker = new OpenFileDialog { Title = "Выберите оригинальные файлы", Multiselect = request.TryGetProperty("multiple", out var multiple) && multiple.ValueKind == JsonValueKind.True, CheckFileExists = true })
                         result = picker.ShowDialog(this) == DialogResult.OK ? RememberFiles(picker.FileNames) : new { canceled = true };
                     break;
                 case "uploadHostFiles":
@@ -505,7 +505,7 @@ internal sealed class MainWindow : Form
                     var uploadID = request.Text("id");
                     if (target is not ("browser" or "desktop" or "terminal") || !(target == "terminal" ? System.Text.RegularExpressions.Regex.IsMatch(uploadID, "^[a-f0-9]{16}$") : Guid.TryParse(uploadID, out _))) throw new InvalidDataException("文件上传目标无效");
                     if (!fileSelections.Remove(request.Text("selection"), out var selected) || selected.Expires <= DateTime.UtcNow)
-                        throw new InvalidDataException("文件选择已过期，请重新复制或选择文件");
+                        throw new InvalidDataException("Выбор файлов истек, перекопируйте или выберите файлы");
                     var connection = request.Text("connection_id");
                     var arguments = new List<string> { "upload-files", "--json", "--connection", string.IsNullOrEmpty(connection) ? "local" : connection, target, uploadID };
                     arguments.AddRange(selected.Paths);
@@ -520,7 +520,7 @@ internal sealed class MainWindow : Form
                 case "appearance":
                     var mode = request.Text("mode"); var background = request.Text("background");
                     if (mode is not ("system" or "light" or "dark") || !System.Text.RegularExpressions.Regex.IsMatch(background, "^#[0-9a-fA-F]{6}$"))
-                        throw new InvalidDataException("外观参数无效");
+                        throw new InvalidDataException("Недействительные внешние параметры");
                     var foreground = request.Text("foreground");
                     BackColor = ColorTranslator.FromHtml(background); web.DefaultBackgroundColor = BackColor;
                     var ink = System.Text.RegularExpressions.Regex.IsMatch(foreground, "^#[0-9a-fA-F]{6}$")
@@ -530,15 +530,15 @@ internal sealed class MainWindow : Form
                     web.CoreWebView2.Profile.PreferredColorScheme = mode == "dark" ? CoreWebView2PreferredColorScheme.Dark : mode == "light" ? CoreWebView2PreferredColorScheme.Light : CoreWebView2PreferredColorScheme.Auto;
                     result = true; break;
                 case "accountDevice":
-                    if (request.Text("operation") != "status") throw new InvalidDataException("此平台暂不支持快捷登录");
+                    if (request.Text("operation") != "status") throw new InvalidDataException("Платформа пока не поддерживает быстрый доступ");
                     result = new { supported = false }; break;
                 case "refreshSession":
                     var (exit, data) = await Backend.Json(controllerNeedsUpdate ? ["desktop", "--json", "--existing"] : ["desktop", "--json"], lifetime.Token);
-                    if (exit != 0) throw new IOException("工作台会话恢复失败");
+                    if (exit != 0) throw new IOException("Рабочие совещания восстановили неудачу");
                     result = new { url = UpdatePolicy.Entry(data.Text("url")).AbsoluteUri }; break;
                 case "reconnect": result = true; _ = Bootstrap(); break;
                 case "quitNow": result = true; allowQuit = true; BeginInvoke(Close); break;
-                default: throw new InvalidDataException("未知原生操作");
+                default: throw new InvalidDataException("Неизвестная коренная операция");
             }
             if (!web.IsDisposed) web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, result }));
         }

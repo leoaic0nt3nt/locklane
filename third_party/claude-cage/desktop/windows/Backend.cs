@@ -7,9 +7,12 @@ namespace Cage.Windows;
 internal static class Backend
 {
     public static bool ClientOnly => File.Exists(Path.Combine(AppContext.BaseDirectory, "resources", "client-only"));
+    public static bool Locklane => File.Exists(Path.Combine(AppContext.BaseDirectory, "resources", "locklane-companion"));
     private static string ConfigPath => Path.GetFullPath(
         Environment.GetEnvironmentVariable("CLAUDE_CAGE_CONFIG") is { Length: > 0 } configured
-            ? configured : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude-cage", ClientOnly ? "client" : "", "config.json"));
+            ? configured : Locklane
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Locklane", "Cage", "config.json")
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude-cage", ClientOnly ? "client" : "", "config.json"));
     public static string Root => Path.GetDirectoryName(ConfigPath)!;
     public static string Executable => Path.Combine(AppContext.BaseDirectory, "resources", "cage.exe");
 
@@ -33,7 +36,7 @@ internal static class Backend
                     _ = process.SafeHandle;
                     if (process.HasExited) { process.Dispose(); continue; }
                     if (!string.Equals(Path.GetFullPath(process.MainModule!.FileName), Path.GetFullPath(Executable), StringComparison.OrdinalIgnoreCase))
-                        throw new IOException("自检后台身份与当前应用不符，未等待其他程序");
+                        throw new IOException("Самопроверка аккаунта не соответствует текущим приложениям и не ожидает других процедур");
                     processes.Add(process);
                 }
                 catch { process.Dispose(); throw; }
@@ -66,7 +69,7 @@ internal static class Backend
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(deadline ?? TimeSpan.FromMinutes(3));
         using var process = new Process { StartInfo = StartInfo(executable, arguments) };
-        if (!process.Start()) throw new IOException("无法启动 Cage 后台");
+        if (!process.Start()) throw new IOException("Не удалось запустить службу Cage");
         using var abort = timeout.Token.Register(() => { try { if (!process.HasExited) process.Kill(); } catch (InvalidOperationException) { } });
         try
         {
@@ -74,7 +77,7 @@ internal static class Backend
             var text = await ReadLimited(process.StandardOutput, outputLimit, timeout.Token);
             await process.WaitForExitAsync(timeout.Token); await errors;
             try { return (process.ExitCode, JsonDocument.Parse(text).RootElement.Clone()); }
-            catch (JsonException) { throw new IOException("Cage 后台未返回有效状态，请查看工作台日志"); }
+            catch (JsonException) { throw new IOException("Cage Background не вернулся в действенное состояние, пожалуйста, ознакомьтесь с журналом рабочего места"); }
         }
         finally
         {
@@ -88,7 +91,7 @@ internal static class Backend
         while ((count = await reader.ReadAsync(buffer.AsMemory(), token)) > 0)
         {
             text.Append(buffer, 0, count);
-            if (text.Length > limit) throw new IOException("后台响应超过允许大小");
+            if (text.Length > limit) throw new IOException("Отзывы заднего этапа превышают допустимые размеры");
         }
         return text.ToString();
     }

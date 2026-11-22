@@ -152,6 +152,6 @@ test("a new control address reconnects without sending a ticket to the old origi
       return { url: "http://localhost:17778/#test-ticket" };
     },
   );
-  await assert.rejects(api("/stop", {}), /地址已更新/);
+  await assert.rejects(api("/stop", {}), /Адрес рабочей среды изменился/);
   assert.deepEqual(actions, ["refreshSession", "reconnect"]);
 });

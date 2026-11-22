@@ -98,6 +98,13 @@ func (a *App) routes() http.Handler {
 		files.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("GET /api/ping", a.auth(func(w http.ResponseWriter, r *http.Request) { jsonOut(w, map[string]string{"version": version}) }))
+	mux.HandleFunc("POST /api/cage/open", a.auth(func(w http.ResponseWriter, r *http.Request) {
+		if e := openCage(); e != nil {
+			fail(w, e)
+			return
+		}
+		jsonOut(w, map[string]bool{"ok": true})
+	}))
 	mux.HandleFunc("POST /api/quit", a.auth(func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		if a.cancel != nil {
@@ -422,6 +429,12 @@ func main() {
 			return
 		case "run":
 			runCLI()
+			return
+		case "cage":
+			if e := openCage(); e != nil {
+				fmt.Fprintln(os.Stderr, e)
+				os.Exit(1)
+			}
 			return
 		case "stop":
 			if e := stopStack(); e != nil {

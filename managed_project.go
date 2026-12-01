@@ -120,8 +120,14 @@ func archiveProject(ctx context.Context, source, destination string) (map[string
 		return nil, err
 	}
 	files, err := extractProject(tar.NewReader(stdout), destination)
+	if err == nil {
+		// Git pads tar output beyond the end marker. On a small Windows pipe
+		// the writer cannot exit until we read this tail before Wait.
+		_, err = io.Copy(io.Discard, stdout)
+	}
 	if err != nil {
 		cancel()
+		_ = stdout.Close()
 	}
 	if finished := cmd.Wait(); err == nil && finished != nil {
 		err = errors.New("Git не смог создать копию текущего коммита")

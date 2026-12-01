@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Destructive only to ll-test-* resources on an explicitly isolated CI engine."""
-import json,os,pathlib,subprocess,tempfile,time,shutil
+import json,os,pathlib,subprocess,tempfile,time,shutil,threading
+from contextlib import contextmanager
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 os.chdir(ROOT);(ROOT/'qa').mkdir(exist_ok=True)
 PREFIX='ll-test-';N=PREFIX+'net';IMAGE='locklane-gateway:0.1.0';WORK='locklane-workspace:0.1.0';MANAGED_IMAGE='locklane-managed-gateway:0.2.0'
@@ -30,6 +31,33 @@ def wait_state(path, predicate, timeout=70):
  for label,args in [('state',['cat','/state/status.json']),('routes',['ip','route','show','table','all']),('rules',['ip','rule']),('filter',['iptables','-nvL','OUTPUT']),('probe',['setpriv','--reuid=1001','--regid=1001','--clear-groups','curl','-4','-v','--max-time','6','https://api.ipify.org']),('bridge',['curl','-4','--socks5-hostname','127.0.0.2:1080','-v','--max-time','6','https://api.ipify.org'])]:
   result=d('exec',PREFIX+'gateway',*args,check=False);detail[label]=result.stdout[-3500:]+result.stderr[-3500:]
  raise RuntimeError('Gateway not ready: '+logs.stderr[-2500:]+'\n'+logs.stdout[-1000:]+'\n'+json.dumps(detail))
+def write_stamp(path, value):
+ payload = f'{value:020d} {value:020d}'.encode('ascii')
+ fd = os.open(path, os.O_CREAT | os.O_WRONLY, 0o600)
+ try:
+  os.pwrite(fd, payload, 0)
+ finally:
+  os.close(fd)
+
+@contextmanager
+def paid_launcher(access):
+ stop = threading.Event()
+ def refresh():
+  now = int(time.time())
+  write_stamp(access/'until', now+45)
+  write_stamp(access/'heartbeat', now)
+ def tick():
+  while not stop.wait(1):
+   refresh()
+ refresh()
+ thread = threading.Thread(target=tick)
+ thread.start()
+ try:
+  yield
+ finally:
+  stop.set()
+  thread.join()
+
 def canary(root):
  d('rm','-f',PREFIX+'canary',check=False)
  d('run','-d','--name',PREFIX+'canary','--network','container:'+PREFIX+'gateway','--user','1000:1000','--cap-drop=ALL','--security-opt','no-new-privileges:true','--read-only','--tmpfs','/tmp:rw,nosuid,size=32m','-v',str(root/'status')+':/state:ro','-v',str(root/'resolv.conf')+':/etc/resolv.conf:ro',WORK)
@@ -97,28 +125,22 @@ try:
   d('rm','-f',PREFIX+'canary');gateway(root,'wireguard','');s=wait_state(root/'status/status.json',lambda s:s.get('reason')=='Pin this observed exit IP');assert s['ip']==expected and not s['ready'];canary(root);app(DENIED);record('IP discovery does not grant app egress')
   d('rm','-f',PREFIX+'canary',PREFIX+'gateway')
   (root/'access').mkdir()
-  lease=root/'access/until'
-  def extend_lease():
-   staged=lease.with_suffix('.tmp')
-   staged.write_text(str(int(time.time())+45))
-   staged.replace(lease)
-  extend_lease()
-  gateway(root,'wireguard',expected,managed=True)
-  wait_state(root/'status/status.json',lambda s:s.get('ready'))
-  canary(root)
-  actual=app("import subprocess; print(subprocess.check_output(['curl','-4','-fsS','--max-time','8','https://api.ipify.org'],text=True).strip())").strip()
-  assert actual==expected
-  record('managed lease opens only the verified WireGuard route')
-  d('kill','--signal','STOP',PREFIX+'gateway')
-  try:
-   time.sleep(8)
-   app(DENIED)
-   record('kernel closes managed egress when the monitor stops refreshing it')
-  finally:
-   d('kill','--signal','CONT',PREFIX+'gateway',check=False)
-  extend_lease()
-  wait_state(root/'status/status.json',lambda s:s.get('ready') and time.time()-s.get('checked_at',0)<4)
-  lease.write_text('0')
+  with paid_launcher(root/'access'):
+   gateway(root,'wireguard',expected,managed=True)
+   wait_state(root/'status/status.json',lambda s:s.get('ready'))
+   canary(root)
+   actual=app("import subprocess; print(subprocess.check_output(['curl','-4','-fsS','--max-time','8','https://api.ipify.org'],text=True).strip())").strip()
+   assert actual==expected
+   record('managed lease opens only the verified WireGuard route')
+   d('kill','--signal','STOP',PREFIX+'gateway')
+   try:
+    time.sleep(8)
+    app(DENIED)
+    record('kernel closes managed egress when the monitor stops refreshing it')
+   finally:
+    d('kill','--signal','CONT',PREFIX+'gateway',check=False)
+   wait_state(root/'status/status.json',lambda s:s.get('ready') and time.time()-s.get('checked_at',0)<4)
+  write_stamp(root/'access/until',0)
   wait_state(root/'status/status.json',lambda s:s.get('reason')=='Access lease expired')
   app(DENIED)
   assert d('exec',PREFIX+'canary','locklane-run','--version',check=False).returncode!=0

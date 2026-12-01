@@ -12,7 +12,17 @@ import (
 
 func TestManagedProjectCopiesCommittedFilesWithoutHostMount(t *testing.T) {
 	t.Setenv("LOCKLANE_HOME", t.TempDir())
-	source := t.TempDir()
+	// Windows places os.TempDir inside AppData, which the real launcher
+	// deliberately excludes. Use an ordinary repository for this scenario.
+	source, err := os.MkdirTemp(".", "locklane-project-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(source) })
+	source, err = filepath.Abs(source)
+	if err != nil {
+		t.Fatal(err)
+	}
 	run := func(args ...string) {
 		command := exec.Command("git", append([]string{"-C", source}, args...)...)
 		if b, err := command.CombinedOutput(); err != nil {
@@ -20,6 +30,7 @@ func TestManagedProjectCopiesCommittedFilesWithoutHostMount(t *testing.T) {
 		}
 	}
 	run("init", "-q")
+	run("config", "core.autocrlf", "false")
 	for name, value := range map[string]string{"main.txt": "committed\n", "remove.txt": "remove\n", ".env": "separate secret"} {
 		if err := os.WriteFile(filepath.Join(source, name), []byte(value), 0600); err != nil {
 			t.Fatal(err)

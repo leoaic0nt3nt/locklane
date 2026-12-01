@@ -67,6 +67,23 @@ func (m *mockShop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(m.payments[id])
 		return
 	}
+	if len(bits) == 1 && bits[0] == "refunds" {
+		var v struct {
+			PaymentID string `json:"payment_id"`
+			Amount    money
+			Receipt   struct{ Items []map[string]any }
+		}
+		_ = json.NewDecoder(r.Body).Decode(&v)
+		p, ok := m.payments[v.PaymentID]
+		if !ok || v.Amount != p.Amount || len(v.Receipt.Items) != 1 {
+			http.Error(w, "invalid refund", 400)
+			return
+		}
+		p.Refunded = p.Amount
+		m.payments[p.ID] = p
+		_ = json.NewEncoder(w).Encode(map[string]string{"id": "refund-01", "status": "succeeded"})
+		return
+	}
 	if len(bits) < 2 {
 		http.NotFound(w, r)
 		return
@@ -245,6 +262,23 @@ func TestCheckoutThroughStorefront(t *testing.T) {
 	g := s.grants[o.Grant]
 	if !g.Expires.Equal(o.Until.AddDate(0, 0, 30)) || len(s.grants) != 1 || g.Slot != o.Slot {
 		t.Fatal("renew changed device/IP or days")
+	}
+	// A manually captured payment without remaining capacity must reverse itself.
+	extra, _, _ := newOrder("")
+	extraOrder, _ := s.readOrder(extra)
+	manual := m.payments[extraOrder.Payment]
+	manual.Status = "succeeded"
+	manual.Paid = true
+	m.payments[manual.ID] = manual
+	if hook(extraOrder, "payment.succeeded") != 200 || m.payments[manual.ID].Refunded != manual.Amount {
+		t.Fatal("captured excess payment not returned")
+	}
+	if err := s.syncPayment(context.Background(), extra); err != nil {
+		t.Fatal(err)
+	}
+	extraOrder, _ = s.readOrder(extra)
+	if extraOrder.State != "refunded" {
+		t.Fatal("refund unresolved")
 	}
 	// Mismatched financial fields never settle a payment.
 	invalid, _, _ := newOrder(code)

@@ -194,7 +194,7 @@ func (s *Service) syncPayment(ctx context.Context, id string) error {
 	if !c.matches(o, p) {
 		return errors.New("реквизиты платежа не совпали с заказом")
 	}
-	if o.Payment == "" {
+	if o.Payment == "" || (p.Status == "pending" && o.CheckoutURL == "" && p.Confirmation.URL != "") {
 		if p.Confirmation.URL != "" && !httpsLink(p.Confirmation.URL) {
 			return errors.New("небезопасный адрес оплаты")
 		}
@@ -268,6 +268,23 @@ func (s *Service) syncPayment(ctx context.Context, id string) error {
 		}
 		if !p.Paid {
 			return errors.New("списание не подтверждено")
+		}
+		// A merchant can also capture in its dashboard. Reconcile such a
+		// verified payment and return it automatically if capacity is gone.
+		if o.State == "pending" {
+			if err = s.reserve(id); err != nil {
+				return err
+			}
+			o, _ = s.readOrder(id)
+		}
+		if o.State == "canceling" {
+			o.State = "returning"
+			s.mu.Lock()
+			err = s.commit(nil, &o)
+			s.mu.Unlock()
+			if err != nil {
+				return err
+			}
 		}
 		if o.State == "returning" {
 			var response struct{ ID string }

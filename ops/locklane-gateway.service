@@ -1,0 +1,13 @@
+[Unit]
+Description=Locklane WireGuard gateway and access rules
+Wants=network-online.target
+After=network-online.target
+Before=locklane-access.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/locklane/gateway-boot.py
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -14,3 +14,12 @@ LOCKLANE's MIT license covers its own orchestration code, interface and scripts.
 The release ZIP contains orchestration binaries and source references, not bundled VPN cores or Claude binaries. The user's build pulls upstream images. If you redistribute built runtime images, include the relevant notices and satisfy corresponding source/license obligations; the source links above identify the core versions used here.
 
 Interface icons: [Lucide](https://github.com/lucide-icons/lucide), ISC license. Settings and refresh paths are sourced from the official icon repository.
+
+- [xterm.js](https://github.com/xtermjs/xterm.js) and its fit addon: MIT. Notices are in [docs/licenses](docs/licenses).
+
+The Managed activation screen embeds a Cyrillic/Latin subset of Rubik under the SIL Open Font License (docs/licenses/rubik.txt). The Claude integration mark comes from the existing Claude Cage UI asset credited to Simple Icons. Claude is a trademark of Anthropic.
+
+- The local desktop viewer bundles the unmodified noVNC 1.6.0 core (MPL-2.0) and its upstream dependencies. [Corresponding source](https://github.com/novnc/noVNC/tree/v1.6.0) and [notices](docs/licenses/noVNC.txt).
+- Claude Desktop for Linux is installed from Anthropic's signed apt repository during the recipient's image build. Locklane archives include the viewer and installer code. [Official installation](https://code.claude.com/docs/en/desktop-linux).
+- The launcher uses [Gorilla WebSocket](https://github.com/gorilla/websocket) (BSD-2-Clause) and [gofrs/flock](https://github.com/gofrs/flock) (BSD-3-Clause). License texts are included in the archive.
+- The desktop seccomp policy derives from [Moby's default profile](https://github.com/moby/profiles/blob/a0fa70805f742f7da15b367770d802ea2a86c68b/seccomp/default.json), Apache 2.0. The final rules enable Chromium's nested namespace sandbox in an unprivileged container on amd64 and arm64.

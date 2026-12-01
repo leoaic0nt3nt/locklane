@@ -15,17 +15,18 @@ import (
 const version = "0.1.0-beta.1"
 
 type Config struct {
-	Profile     string `json:"-"`
-	ProfileID   string `json:"profile_id,omitempty"`
-	ProfileName string `json:"profile_name,omitempty"`
-	Protocol    string `json:"protocol,omitempty"`
-	Provider    string `json:"provider"`
-	ExpectedIP  string `json:"expected_ip"`
-	ExitNode    string `json:"exit_node"`
-	Project     string `json:"project"`
-	Endpoint    string `json:"endpoint,omitempty"`
-	Addresses   string `json:"addresses,omitempty"`
-	Wireguard   string `json:"wireguard,omitempty"`
+	ClaudeVersion string `json:"-"`
+	Profile       string `json:"-"`
+	ProfileID     string `json:"profile_id,omitempty"`
+	ProfileName   string `json:"profile_name,omitempty"`
+	Protocol      string `json:"protocol,omitempty"`
+	Provider      string `json:"provider"`
+	ExpectedIP    string `json:"expected_ip"`
+	ExitNode      string `json:"exit_node"`
+	Project       string `json:"project"`
+	Endpoint      string `json:"endpoint,omitempty"`
+	Addresses     string `json:"addresses,omitempty"`
+	Wireguard     string `json:"wireguard,omitempty"`
 }
 
 func homeDir() string {
@@ -35,6 +36,9 @@ func homeDir() string {
 	s, e := os.UserConfigDir()
 	if e != nil {
 		panic(e)
+	}
+	if managed() {
+		return filepath.Join(s, "Locklane Managed")
 	}
 	return filepath.Join(s, "Locklane")
 }
@@ -51,18 +55,19 @@ func writePrivate(path string, b []byte) error {
 	if e := os.MkdirAll(filepath.Dir(path), 0700); e != nil {
 		return e
 	}
-	f, e := os.OpenFile(path+".tmp", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+	f, e := os.CreateTemp(filepath.Dir(path), ".locklane-write-")
 	if e != nil {
 		return e
 	}
+	defer os.Remove(f.Name())
 	if _, e = f.Write(b); e != nil {
-		f.Close()
+		_ = f.Close()
 		return e
 	}
 	if e = f.Close(); e != nil {
 		return e
 	}
-	return os.Rename(path+".tmp", path)
+	return os.Rename(f.Name(), path)
 }
 func within(parent, child string) bool {
 	r, e := filepath.Rel(parent, child)

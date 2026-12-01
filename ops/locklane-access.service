@@ -1,0 +1,26 @@
+[Unit]
+Description=Locklane access and billing
+Requires=locklane-gateway.service
+After=locklane-gateway.service
+
+[Service]
+ExecStart=/usr/lib/locklane/locklane-access -behind-local-tls-proxy -listen 127.0.0.1:17874 -config /etc/locklane/access.json -preview=${LOCKLANE_PREVIEW} -db ${LOCKLANE_DB}
+EnvironmentFile=/etc/locklane/mode.env
+EnvironmentFile=/etc/locklane/service.env
+EnvironmentFile=-/etc/locklane/shop.env
+Restart=on-failure
+RestartSec=5
+StateDirectory=locklane
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/run /var/lib/locklane
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -11,3 +11,11 @@
 __pycache__/
 
 /.hallmark/
+
+# Local provider state, credentials and merchant configuration.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+shop.env
+service.env

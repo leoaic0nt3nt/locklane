@@ -8,6 +8,8 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -35,8 +37,24 @@ func write(s State) {
 // iptables-restore replaces only our chain atomically: no flush/append gap.
 func gate(open bool) error {
 	rule := "*filter\n:LL_APP - [0:0]\n-F LL_APP\n"
+	window := ""
+	if os.Getenv("LL_MANAGED") == "1" {
+		if !open {
+			_, _ = run("ipset", "flush", "ll_access")
+		} else {
+			address, _, err := net.ParseCIDR(os.Getenv("LL_ADDRESSES"))
+			ttl := min(6, leaseRemaining())
+			if err != nil || address.To4() == nil || ttl < 1 {
+				return errors.New("access lease expired")
+			}
+			if _, err = run("ipset", "-exist", "add", "ll_access", address.String(), "timeout", strconv.FormatInt(ttl, 10)); err != nil {
+				return err
+			}
+			window = " -m set --match-set ll_access src"
+		}
+	}
 	if open {
-		rule += "-A LL_APP -o " + iface() + " -j ACCEPT\n"
+		rule += "-A LL_APP -o " + iface() + window + " -j ACCEPT\n"
 	}
 	rule += "-A LL_APP -j DROP\nCOMMIT\n"
 	c := exec.Command("iptables-restore", "--noflush")
@@ -46,6 +64,31 @@ func gate(open bool) error {
 		return fmt.Errorf("firewall update failed: %s", b)
 	}
 	return nil
+}
+func leaseRemaining() int64 { return permitRemaining("/access", time.Now().Unix()) }
+func permitRemaining(dir string, now int64) int64 {
+	read := func(name string) int64 {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			return 0
+		}
+		left, right, ok := strings.Cut(string(b), " ")
+		if !ok || len(left) != 20 || left != right {
+			return 0
+		}
+		v, err := strconv.ParseInt(left, 10, 64)
+		if err != nil {
+			return 0
+		}
+		return v
+	}
+	lease, age := read("until")-now, now-read("heartbeat")
+	if lease < 1 || lease > 50 || age < -1 || age >= 4 {
+		return 0
+	}
+	// A host and its VM can straddle a one-second timestamp boundary.
+	// Keeping one second in reserve bounds the permit to five seconds.
+	return min(lease, 4-age)
 }
 func iface() string {
 	if os.Getenv("LL_PROVIDER") == "proxy" {
@@ -76,23 +119,30 @@ func startVPN() error {
 		}
 		return errors.New("tailscaled did not start")
 	}
-	// A userspace implementation works across Docker Desktop kernels.
-	c := exec.Command("wireguard-go", "-f", "wg0")
-	c.Env = append(os.Environ(), "WG_I_PREFER_BUGGY_USERSPACE_TO_POLISHED_KMOD=1")
-	c.Stdout = os.Stdout
-	c.Stderr = os.Stderr
-	if e := c.Start(); e != nil {
-		return e
+	// Prefer the kernel device. A userspace TUN link can appear before its
+	// WireGuard control socket has been created.
+	if _, err := run("ip", "link", "add", "wg0", "type", "wireguard"); err != nil {
+		c := exec.Command("wireguard-go", "-f", "wg0")
+		c.Env = append(os.Environ(), "WG_I_PREFER_BUGGY_USERSPACE_TO_POLISHED_KMOD=1")
+		c.Stdout, c.Stderr = os.Stdout, os.Stderr
+		if err = c.Start(); err != nil {
+			return err
+		}
+		go c.Wait()
 	}
-	go c.Wait()
-	for i := 0; i < 40; i++ {
-		if _, e := run("ip", "link", "show", "wg0"); e == nil {
+	configured := false
+	for i := 0; i < 50; i++ {
+		if _, err := run("wg", "setconf", "wg0", "/secrets/wg.conf"); err == nil {
+			configured = true
 			break
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	if _, e := run("wg", "setconf", "wg0", "/secrets/wg.conf"); e != nil {
-		return errors.New("invalid WireGuard configuration")
+	if !configured {
+		return errors.New("WireGuard could not apply the tunnel configuration")
+	}
+	if _, err := run("wg", "set", "wg0", "fwmark", "0x4c4c"); err != nil {
+		return errors.New("cannot mark the WireGuard transport")
 	}
 	for _, addr := range strings.Split(os.Getenv("LL_ADDRESSES"), ",") {
 		if _, e := run("ip", "-4", "address", "add", addr, "dev", "wg0"); e != nil {
@@ -194,7 +244,7 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "check" {
 		b, e := os.ReadFile("/state/status.json")
 		var s State
-		if e != nil || json.Unmarshal(b, &s) != nil || !s.Ready || time.Now().Unix()-s.Checked > 8 {
+		if e != nil || json.Unmarshal(b, &s) != nil || !s.Ready || time.Now().Unix() < s.Checked || time.Now().Unix()-s.Checked > 8 {
 			os.Exit(1)
 		}
 		return
@@ -220,6 +270,12 @@ func main() {
 		default:
 		}
 		s := State{}
+		if os.Getenv("LL_MANAGED") == "1" && leaseRemaining() < 1 {
+			_ = gate(false)
+			write(State{Reason: "Access lease expired"})
+			time.Sleep(time.Second)
+			continue
+		}
 		if os.Getenv("LL_PROVIDER") == "tailscale" {
 			url, e := tailscaleState()
 			if e != nil {

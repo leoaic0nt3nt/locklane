@@ -3,7 +3,7 @@
 import json,os,pathlib,subprocess,tempfile,time,shutil
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 os.chdir(ROOT);(ROOT/'qa').mkdir(exist_ok=True)
-PREFIX='ll-test-';N=PREFIX+'net';IMAGE='locklane-gateway:0.1.0';WORK='locklane-workspace:0.1.0'
+PREFIX='ll-test-';N=PREFIX+'net';IMAGE='locklane-gateway:0.1.0';WORK='locklane-workspace:0.1.0';MANAGED_IMAGE='locklane-managed-gateway:0.2.0'
 proof={'checks':[],'complete':False,'scope':'Linux Docker engine; synthetic WireGuard and Shadowsocks servers; no Claude login or inference'}
 def cmd(*args,check=True,input=None):
  p=subprocess.run(args,input=input,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
@@ -38,17 +38,19 @@ def app(code,ok=True):
  if (p.returncode==0)!=ok:raise RuntimeError('Canary outcome mismatch: '+p.stdout+p.stderr)
  return p.stdout
 DENIED="import socket; s=socket.socket(); s.settimeout(2);\ntry: s.connect(('1.1.1.1',443))\nexcept OSError: pass\nelse: raise AssertionError('DIRECT ACCESS')"
-def gateway(root,provider,expected):
+def gateway(root,provider,expected,managed=False):
  d('rm','-f',PREFIX+'gateway',check=False)
  (root/'status'/'status.json').unlink(missing_ok=True)
  args=['run','-d','--name',PREFIX+'gateway','--network',N,'--ip','172.28.0.3','--cap-drop=ALL','--cap-add=NET_ADMIN','--cap-add=NET_RAW','--cap-add=SETUID','--cap-add=SETGID','--cap-add=DAC_OVERRIDE','--device','/dev/net/tun','--security-opt','no-new-privileges:true','-e','LL_PROVIDER='+provider,'-e','LL_EXPECTED_IP='+expected,'-e','LL_ENDPOINT=172.28.0.2','-e','LL_ADDRESSES=10.77.0.2/32','-v',str(root/'status')+':/state','-v',str(root/'resolv.conf')+':/etc/resolv.conf:ro']
  if provider=='wireguard':args+=['-v',str(root/'client.conf')+':/secrets/wg.conf:ro']
  else:args+=['-v',str(root/'proxy.json')+':/secrets/proxy.json:ro']
- d(*args,IMAGE)
+ if managed:
+  args+=['-e','LL_MANAGED=1','-v',str(root/'access')+':/access:ro']
+ d(*args,MANAGED_IMAGE if managed else IMAGE)
 if os.environ.get('CI')!='true' and os.environ.get('LOCKLANE_ISOLATED_TEST_ENGINE')!='yes':raise RuntimeError('Refusing to use a non-test Docker engine')
 try:
  cleanup()
- for dockerfile,tag in [('Dockerfile.gateway',IMAGE),('Dockerfile.workspace',WORK)]:
+ for dockerfile,tag in [('Dockerfile.gateway',IMAGE),('Dockerfile.workspace',WORK),('Dockerfile.managed-gateway',MANAGED_IMAGE)]:
   print('Building',tag,flush=True);p=subprocess.run(['docker','build','-f','runtime/'+dockerfile,'-t',tag,'runtime']);assert p.returncode==0
  record('gateway and Claude workspace images built')
  env=os.environ.copy();fixtures=ROOT/'qa/core-fixtures';env['LOCKLANE_FIXTURES_DIR']=str(fixtures)
@@ -93,6 +95,34 @@ try:
   record('tunnel deletion with restored direct route remains closed; launcher refuses')
   d('rm','-f',PREFIX+'canary');gateway(root,'wireguard','1.1.1.1');wait_state(root/'status/status.json',lambda s:'does not match' in s.get('reason',''));canary(root);app(DENIED);record('wrong pinned IP blocks app despite a working VPN')
   d('rm','-f',PREFIX+'canary');gateway(root,'wireguard','');s=wait_state(root/'status/status.json',lambda s:s.get('reason')=='Pin this observed exit IP');assert s['ip']==expected and not s['ready'];canary(root);app(DENIED);record('IP discovery does not grant app egress')
+  d('rm','-f',PREFIX+'canary',PREFIX+'gateway')
+  (root/'access').mkdir()
+  lease=root/'access/until'
+  def extend_lease():
+   staged=lease.with_suffix('.tmp')
+   staged.write_text(str(int(time.time())+45))
+   staged.replace(lease)
+  extend_lease()
+  gateway(root,'wireguard',expected,managed=True)
+  wait_state(root/'status/status.json',lambda s:s.get('ready'))
+  canary(root)
+  actual=app("import subprocess; print(subprocess.check_output(['curl','-4','-fsS','--max-time','8','https://api.ipify.org'],text=True).strip())").strip()
+  assert actual==expected
+  record('managed lease opens only the verified WireGuard route')
+  d('kill','--signal','STOP',PREFIX+'gateway')
+  try:
+   time.sleep(8)
+   app(DENIED)
+   record('kernel closes managed egress when the monitor stops refreshing it')
+  finally:
+   d('kill','--signal','CONT',PREFIX+'gateway',check=False)
+  extend_lease()
+  wait_state(root/'status/status.json',lambda s:s.get('ready') and time.time()-s.get('checked_at',0)<4)
+  lease.write_text('0')
+  wait_state(root/'status/status.json',lambda s:s.get('reason')=='Access lease expired')
+  app(DENIED)
+  assert d('exec',PREFIX+'canary','locklane-run','--version',check=False).returncode!=0
+  record('expired managed lease denies egress and refuses Claude startup')
   d('rm','-f',PREFIX+'canary',PREFIX+'gateway')
   password='synthetic-ss-test-password'
   ss={'log':{'loglevel':'warning'},'inbounds':[{'listen':'0.0.0.0','port':8388,'protocol':'shadowsocks','settings':{'method':'chacha20-ietf-poly1305','password':password,'network':'tcp,udp'}}],'outbounds':[{'protocol':'freedom'}]}

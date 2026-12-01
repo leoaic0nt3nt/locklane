@@ -1,0 +1,14 @@
+FROM golang:1.27.4-alpine AS build
+WORKDIR /build
+COPY gate.go .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /gate gate.go
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl iproute2 iptables ipset wireguard-tools wireguard-go util-linux && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=build /gate /usr/local/bin/locklane-gate
+COPY gateway.sh /usr/local/bin/locklane-gateway
+RUN chmod 755 /usr/local/bin/locklane-gateway
+ENTRYPOINT ["/usr/local/bin/locklane-gateway"]
+HEALTHCHECK --interval=3s --timeout=2s --retries=1 CMD ["/usr/local/bin/locklane-gate", "check"]

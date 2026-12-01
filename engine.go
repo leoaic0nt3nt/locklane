@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-//go:embed web/*.html web/*.css web/*.js web/*.svg runtime/*
+//go:embed web/*.html web/*.css web/*.js web/*.svg web/managed-*.webp web/managed-rubik.woff2 runtime/gate.go runtime/*.sh runtime/*.py runtime/Dockerfile.* runtime/desktop-seccomp.json
 var assets embed.FS
 
 var contextMu sync.RWMutex
@@ -42,9 +42,16 @@ func dockerAt(ctx context.Context, name string, args ...string) (string, error) 
 	return string(b), nil
 }
 func compose(ctx context.Context, args ...string) (string, error) {
-	a := []string{"compose", "--project-name", "locklane", "--file", filepath.Join(homeDir(), "compose.json")}
+	a := composeArgs()
 	a = append(a, args...)
 	return docker(ctx, a...)
+}
+func composeArgs() []string {
+	project := "locklane"
+	if managed() {
+		project = "locklane-managed"
+	}
+	return []string{"compose", "--project-name", project, "--file", filepath.Join(homeDir(), "compose.json")}
 }
 func doctor() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
@@ -92,7 +99,7 @@ func materialize(c Config) error {
 		return e
 	}
 	for _, n := range names {
-		if n.IsDir() {
+		if n.IsDir() || strings.HasSuffix(n.Name(), "_test.go") {
 			continue
 		}
 		b, e := assets.ReadFile("runtime/" + n.Name())
@@ -118,6 +125,20 @@ func materialize(c Config) error {
 	}
 	gateway := map[string]any{"build": map[string]any{"context": root, "dockerfile": "Dockerfile.gateway"}, "image": "locklane-gateway:0.1.0", "cap_drop": []string{"ALL"}, "cap_add": []string{"NET_ADMIN", "NET_RAW", "SETUID", "SETGID", "DAC_OVERRIDE"}, "devices": []string{"/dev/net/tun:/dev/net/tun"}, "security_opt": []string{"no-new-privileges:true"}, "environment": map[string]string{"LL_PROVIDER": c.Provider, "LL_EXPECTED_IP": c.ExpectedIP, "LL_EXIT_NODE": c.ExitNode, "LL_ENDPOINT": c.Endpoint, "LL_ADDRESSES": c.Addresses}, "volumes": mounts, "restart": "unless-stopped", "pids_limit": 150, "stop_grace_period": "12s"}
 	workspace := map[string]any{"build": map[string]any{"context": root, "dockerfile": "Dockerfile.workspace"}, "image": "locklane-workspace:0.1.0", "network_mode": "service:gateway", "depends_on": map[string]any{"gateway": map[string]string{"condition": "service_healthy"}}, "user": "1000:1000", "cap_drop": []string{"ALL"}, "security_opt": []string{"no-new-privileges:true"}, "read_only": true, "tmpfs": []string{"/tmp:rw,nosuid,size=256m"}, "volumes": []any{map[string]any{"type": "bind", "source": c.Project, "target": "/workspace"}, map[string]any{"type": "volume", "source": "claude-home", "target": "/home/node"}, map[string]any{"type": "volume", "source": "status", "target": "/state", "read_only": true}, map[string]any{"type": "bind", "source": filepath.Join(homeDir(), "resolv.conf"), "target": "/etc/resolv.conf", "read_only": true}}, "pids_limit": 300, "init": true, "restart": "no"}
+	if managed() {
+		gateway["image"] = "locklane-managed-gateway:0.2.0"
+		gateway["build"].(map[string]any)["dockerfile"] = "Dockerfile.managed-gateway"
+		gateway["restart"] = "no"
+		gateway["environment"].(map[string]string)["LL_MANAGED"] = "1"
+		gateway["volumes"] = append(mounts, map[string]any{"type": "bind", "source": filepath.Join(homeDir(), "access-gate"), "target": "/access", "read_only": true})
+		workspace["image"] = "locklane-managed-desktop:0.3-" + c.ClaudeVersion
+		workspace["environment"] = map[string]string{"LL_EXPECTED_IP": c.ExpectedIP}
+		workspace["security_opt"] = []string{"no-new-privileges:true", "seccomp=" + filepath.Join(root, "desktop-seccomp.json")}
+		workspace["shm_size"] = "256m"
+		workspace["pids_limit"] = 512
+		workspace["build"].(map[string]any)["dockerfile"] = "Dockerfile.managed-desktop"
+
+	}
 	data := map[string]any{"services": map[string]any{"gateway": gateway, "workspace": workspace}, "volumes": map[string]any{"status": map[string]string{}, "tailscale": map[string]string{}, "claude-home": map[string]string{}}}
 	b, _ := json.MarshalIndent(data, "", "  ")
 	return writePrivate(filepath.Join(homeDir(), "compose.json"), b)
@@ -156,18 +177,63 @@ func stopStack() error {
 	return e
 }
 func startStack(ctx context.Context, log func(string)) error {
-	if e := doctor(); e != nil {
-		return e
-	}
 	c, e := readConfig()
 	if e != nil {
 		return errors.New("Сначала сохрани настройки")
 	}
+	return startStackWith(ctx, c, log)
+}
+
+func startStackWith(ctx context.Context, c Config, log func(string)) error {
+	if e := doctor(); e != nil {
+		return e
+	}
+	var e error
 	if e = stopStack(); e != nil {
 		return e
 	}
 	if e = materialize(c); e != nil {
 		return e
+	}
+	if managed() {
+		if err := clearSoftwareReceipt(); err != nil {
+			return err
+		}
+		if err := rememberGateway(false); err != nil {
+			return err
+		}
+		log("Готовим шлюз WireGuard.")
+		if out, err := compose(ctx, "build", "gateway"); err != nil {
+			log(tail(out, 2000))
+			return errors.New("не удалось собрать шлюз")
+		}
+		if _, err := compose(ctx, "up", "--no-deps", "-d", "gateway"); err != nil {
+			return err
+		}
+		if err := rememberGateway(true); err != nil {
+			return err
+		}
+		err := prepareManagedSoftware(ctx, c, log)
+		if err == nil {
+			log("Устанавливаем проверенные пакеты в песочницу.")
+			var out string
+			out, err = compose(ctx, "build", "workspace")
+			if err != nil {
+				log(tail(out, 2000))
+			}
+		}
+		if err != nil {
+			_ = rememberGateway(false)
+			_ = stopStack()
+			return err
+		}
+		if err := recordSoftware(c.ClaudeVersion); err != nil {
+			_ = rememberGateway(false)
+			_ = stopStack()
+			return err
+		}
+		log("Claude Desktop и Claude Code установлены.")
+		return nil
 	}
 	log("Собираем изолированную среду. Первая сборка требует загрузки образов.")
 	out, e := compose(ctx, "build")
@@ -185,7 +251,20 @@ func startStack(ctx context.Context, log func(string)) error {
 	return nil
 }
 func ensureWorkspace() error {
+	if managed() && !softwareReady() {
+		return errors.New("сначала заверши установку среды в Locklane")
+	}
+	if managed() && !managedLeaseReady() {
+		return errors.New("нет действующего доступа")
+	}
 	s := tunnel()
+	if managed() {
+		d, err := loadDevice()
+		if err != nil || !managedLeaseReady() {
+			return errors.New("нет действующего доступа")
+		}
+		s = pinnedTunnel(s, d.Lease.Egress)
+	}
 	if !s.Ready {
 		return errors.New("VPN не подтверждён: " + s.Reason)
 	}

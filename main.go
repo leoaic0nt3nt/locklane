@@ -20,17 +20,23 @@ import (
 	"sync"
 	"time"
 	"unicode/utf16"
+
+	"github.com/gofrs/flock"
 )
 
 type App struct {
-	nodes     []ProxyNode
-	mu        sync.Mutex
-	busy      bool
-	logs      []string
-	lastError string
-	cancel    context.CancelFunc
-	token     string
-	origin    string
+	nodes         []ProxyNode
+	mu            sync.Mutex
+	busy          bool
+	logs          []string
+	lastError     string
+	cancel        context.CancelFunc
+	token         string
+	origin        string
+	preparing     bool
+	stopPreparing bool
+	sessionCancel context.CancelFunc
+	terminal      *managedTerminal
 }
 
 func (a *App) log(s string) {
@@ -43,7 +49,7 @@ func (a *App) log(s string) {
 }
 func (a *App) job(fn func(context.Context) error) error {
 	a.mu.Lock()
-	if a.busy {
+	if a.busy || a.terminal != nil {
 		a.mu.Unlock()
 		return errors.New("Дождись завершения текущей операции")
 	}
@@ -58,6 +64,7 @@ func (a *App) job(fn func(context.Context) error) error {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		a.busy = false
+		a.cancel = nil
 		if e != nil {
 			a.lastError = e.Error()
 		}
@@ -83,6 +90,9 @@ func (a *App) auth(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 func (a *App) routes() http.Handler {
+	if managed() {
+		return a.managedRoutes()
+	}
 	mux := http.NewServeMux()
 	web, _ := fs.Sub(assets, "web")
 	files := http.FileServer(http.FS(web))
@@ -351,7 +361,7 @@ func powershell(s string) (string, error) {
 		b[2*i] = byte(v)
 		b[2*i+1] = byte(v >> 8)
 	}
-	out, e := exec.Command("powershell.exe", "-NoProfile", "-EncodedCommand", base64.StdEncoding.EncodeToString(b)).CombinedOutput()
+	out, e := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-EncodedCommand", base64.StdEncoding.EncodeToString(b)).CombinedOutput()
 	return string(out), e
 }
 func openBrowser(url string) error {
@@ -399,6 +409,10 @@ func chooseFolder() (string, error) {
 	}
 }
 func runCLI() {
+	if managed() {
+		fmt.Fprintln(os.Stderr, "Открой терминал в панели Locklane Managed.")
+		os.Exit(1)
+	}
 	if e := doctor(); e != nil {
 		fmt.Fprintln(os.Stderr, e)
 		os.Exit(1)
@@ -407,7 +421,8 @@ func runCLI() {
 		fmt.Fprintln(os.Stderr, e)
 		os.Exit(1)
 	}
-	args := []string{"--context", dockerContext(), "compose", "--project-name", "locklane", "--file", filepath.Join(homeDir(), "compose.json"), "exec", "workspace", "locklane-run"}
+	args := append([]string{"--context", dockerContext()}, composeArgs()...)
+	args = append(args, "exec", "workspace", "locklane-run")
 	args = append(args, os.Args[2:]...)
 	cmd := exec.Command(dockerBinary(), args...)
 	cmd.Stdin = os.Stdin
@@ -422,21 +437,57 @@ func runCLI() {
 	}
 }
 func main() {
+	// The distributed Windows setup is the signed launcher itself. Installation
+	// copies it to a stable runtime name and registers that copy at login.
+	if managed() && runtime.GOOS == "windows" && len(os.Args) == 1 && strings.HasSuffix(strings.ToLower(filepath.Base(os.Args[0])), "-setup.exe") {
+		if err := nativeInstall("install"); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case "version", "--version":
-			fmt.Println("LOCKLANE", version)
+			if managed() {
+				fmt.Println("LOCKLANE", managedVersion)
+			} else {
+				fmt.Println("LOCKLANE", version)
+			}
+			return
+		case "install", "--install-host-guard", "--remove-host-guard", "--check-host-guard":
+			if !managed() {
+				os.Exit(2)
+			}
+			var err error
+			if os.Args[1] == "--check-host-guard" {
+				err = hostGuard(context.Background())
+			} else {
+				err = nativeInstall(os.Args[1])
+			}
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
 			return
 		case "run":
 			runCLI()
 			return
 		case "cage":
+			if managed() {
+				fmt.Fprintln(os.Stderr, "Эта сборка запускает Claude Code в управляемой среде")
+				os.Exit(1)
+			}
 			if e := openCage(); e != nil {
 				fmt.Fprintln(os.Stderr, e)
 				os.Exit(1)
 			}
 			return
 		case "stop":
+			if managed() {
+				fmt.Fprintln(os.Stderr, "Выключи среду в панели Locklane Managed.")
+				os.Exit(1)
+			}
 			if e := stopStack(); e != nil {
 				fmt.Fprintln(os.Stderr, e)
 				os.Exit(1)
@@ -454,14 +505,41 @@ func main() {
 	if e := os.MkdirAll(homeDir(), 0700); e != nil {
 		panic(e)
 	}
-	if existing := existingSession(); existing != "" {
-		fmt.Println("LOCKLANE is already running.")
-		if os.Getenv("LOCKLANE_NO_BROWSER") == "" {
-			_ = openBrowser(existing)
+	background := managed() && len(os.Args) == 2 && os.Args[1] == "--background"
+	if managed() {
+		lock := flock.New(filepath.Join(homeDir(), "launcher.lock"))
+		acquired, err := lock.TryLock()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
-		return
+		if !acquired {
+			if !background && os.Getenv("LOCKLANE_NO_BROWSER") == "" {
+				for i := 0; i < 30; i++ {
+					if existing := existingSession(); existing != "" {
+						_ = openBrowser(existing)
+						return
+					}
+					time.Sleep(100 * time.Millisecond)
+				}
+				fmt.Fprintln(os.Stderr, "Панель запускается. Открой Locklane ещё раз.")
+			}
+			return
+		}
+		defer lock.Unlock()
 	}
-	go doctor()
+	if !managed() {
+		if existing := existingSession(); existing != "" {
+			fmt.Println("LOCKLANE is already running.")
+			if os.Getenv("LOCKLANE_NO_BROWSER") == "" {
+				_ = openBrowser(existing)
+			}
+			return
+		}
+	}
+	if !managed() {
+		go doctor()
+	}
 	token := make([]byte, 32)
 	if _, e := rand.Read(token); e != nil {
 		panic(e)
@@ -472,11 +550,46 @@ func main() {
 	}
 	addr := "http://" + ln.Addr().String()
 	a := &App{token: hex.EncodeToString(token), origin: addr}
+	if managed() {
+		a.busy = true
+		go func() {
+			if background {
+				if _, err := os.Stat(filepath.Join(homeDir(), "resume-gateway")); err == nil {
+					startDockerAtLogin()
+				}
+			}
+			for {
+				err := a.recoverManaged()
+				if err == nil {
+					break
+				}
+				a.mu.Lock()
+				a.lastError = "Восстановление среды: " + err.Error()
+				a.mu.Unlock()
+				time.Sleep(12 * time.Second)
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+			err := resumeManagedGateway(ctx)
+			cancel()
+			a.mu.Lock()
+			a.busy = false
+			if err != nil {
+				a.lastError = "Среда выключена. Можно повторить подключение или сохранить копию. " + err.Error()
+			} else {
+				a.lastError = ""
+			}
+			a.mu.Unlock()
+			go maintainHeartbeat()
+			refreshLoop()
+		}()
+	}
 	url := addr + "/#" + a.token
 	session, _ := json.Marshal(map[string]string{"url": url})
 	_ = writePrivate(filepath.Join(homeDir(), "session.json"), session)
-	fmt.Println("LOCKLANE", version, "— local control panel:", url)
-	if os.Getenv("LOCKLANE_NO_BROWSER") == "" {
+	if !background {
+		fmt.Println("LOCKLANE", version, "— local control panel:", url)
+	}
+	if !background && os.Getenv("LOCKLANE_NO_BROWSER") == "" {
 		_ = openBrowser(url)
 	}
 	server := &http.Server{Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, IdleTimeout: 30 * time.Second}
@@ -508,7 +621,7 @@ func existingSession() string {
 		return ""
 	}
 	req.Header.Set("X-Locklane-Token", token)
-	client := &http.Client{Timeout: time.Second}
+	client := &http.Client{Timeout: time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	res, e := client.Do(req)
 	if e != nil {
 		return ""
